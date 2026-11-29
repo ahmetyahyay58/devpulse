@@ -34,7 +34,7 @@ class MetricsView extends StatelessWidget {
                     TextButton(onPressed: controller.load, child: const Text('Tekrar dene')),
                   ],
                 )
-              : const PageLoader();
+              : const SkeletonList(heights: [150, 190, 150]);
         } else {
           body = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

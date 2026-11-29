@@ -63,7 +63,7 @@ class _ProjectsViewState extends State<ProjectsView> {
               ),
             );
           }
-          return const PageLoader();
+          return ListView(padding: tabPadding, children: const [SkeletonList(heights: [170, 92, 92, 92])]);
         }
         final scored = data.projects.where((p) => p.scored).toList();
         final unscored = data.projects.where((p) => !p.scored).toList();

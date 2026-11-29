@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ui/empty_state.dart';
 import '../ui/motion.dart';
 import 'charts.dart';
 import 'commit_types_card.dart';
@@ -21,13 +22,21 @@ class OverviewSection extends StatelessWidget {
         final o = controller.overview;
         if (o == null) {
           if (controller.error != null) return _error(context);
-          return const PageLoader();
+          return const SkeletonList.overview(); // kartların taslağı, üzerinden ışık geçer
         }
         if (o.kpi['total_commits'] == 0) {
+          // Boş durum: nabız düz (çizim), anlamı yazı taşır.
           return const Card(
             child: Padding(
               padding: EdgeInsets.all(24),
-              child: Text('Henüz commit verin yok. Yukarıdan senkronu başlatınca Genel Bakış burada görünecek.'),
+              child: Column(children: [
+                EmptyIllustration(kind: EmptyKind.none),
+                SizedBox(height: 14),
+                Text(
+                  'Henüz commit verin yok. Yukarıdan senkronu başlatınca Genel Bakış burada görünecek.',
+                  textAlign: TextAlign.center,
+                ),
+              ]),
             ),
           );
         }

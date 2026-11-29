@@ -44,7 +44,7 @@ class CvView extends StatelessWidget {
                     TextButton(onPressed: controller.load, child: const Text('Tekrar dene')),
                   ],
                 )
-              : const PageLoader();
+              : const SkeletonList(heights: [420]); // CV sayfasının taslağı
         } else if (d.projects.isEmpty && d.languages.isEmpty && d.activity.isEmpty) {
           page = const Card(
             child: Padding(

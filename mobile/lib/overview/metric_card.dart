@@ -1,31 +1,76 @@
 import 'package:flutter/material.dart';
 
+import '../ui/empty_state.dart';
 import '../ui/theme_settings.dart';
 
 import '../ai/ai_features.dart';
 import 'overview_models.dart';
 
-/// Veri yeterliliği rozeti: ikon + yazı (renk tek başına anlam taşımaz).
-/// "Yeterli veri yok" bir hata değildir; kırmızı değil gri gösterilir.
+/// Veri yeterliliği rozeti: her ekranda aynı çip, ikon + yazı (renk tek başına anlam taşımaz).
+/// - Normal: dolu zemin.
+/// - Düşük güven: kesik çizgili kenar (amber durum rengi).
+/// - Yeterli veri yok: içi boş, düz kenar. Bir hata değildir; kırmızı değil gri gösterilir.
 class SufficiencyBadge extends StatelessWidget {
   const SufficiencyBadge(this.sufficiency, {super.key});
   final Sufficiency sufficiency;
+
+  static const amber = Color(0xFFFAB219);
 
   @override
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final (icon, color) = switch (sufficiency) {
       Sufficiency.normal => (Icons.check_circle, successColor(context)),
-      Sufficiency.low => (Icons.warning_amber_rounded, const Color(0xFFFAB219)),
+      Sufficiency.low => (Icons.warning_amber_rounded, amber),
       Sufficiency.none => (Icons.info_outline, muted),
     };
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 16, color: color),
-      const SizedBox(width: 4),
-      // Yazı nötr renkte; anlamı ikon + kelime birlikte taşır.
-      Text(sufficiency.label, style: TextStyle(fontSize: 12, color: muted)),
-    ]);
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        // Yazı nötr renkte; anlamı ikon + kelime + çip biçimi birlikte taşır.
+        Text(sufficiency.label, style: TextStyle(fontSize: 11.5, color: muted, fontWeight: FontWeight.w600)),
+      ]),
+    );
+    return switch (sufficiency) {
+      Sufficiency.normal => DecoratedBox(
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
+          child: content,
+        ),
+      Sufficiency.low => CustomPaint(painter: _DashedPillPainter(amber.withValues(alpha: 0.8)), child: content),
+      Sufficiency.none => DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: muted.withValues(alpha: 0.6)),
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: content,
+        ),
+    };
   }
+}
+
+/// Kesik çizgili hap kenarı (Flutter'da hazır kesik kenar yok).
+class _DashedPillPainter extends CustomPainter {
+  _DashedPillPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius((Offset.zero & size).deflate(0.6), Radius.circular(size.height / 2));
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    for (final m in (Path()..addRRect(r)).computeMetrics()) {
+      for (double d = 0; d < m.length; d += 7) {
+        canvas.drawPath(m.extractPath(d, d + 4), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedPillPainter old) => old.color != color;
 }
 
 /// Bir metrik kartı: başlık, rozet, şablon özet, grafik/sayılar, "Nasıl hesaplandı?".
@@ -53,6 +98,11 @@ class MetricCard extends StatelessWidget {
             ]),
             if (whyId != null) Align(alignment: Alignment.centerLeft, child: WhyButton(questionId: whyId!)),
             const SizedBox(height: 12),
+            // Veri yetersizse grafiğin yerinde kısa nabız + kesik çizgi; açıklama sunucunun cümlesi.
+            if (!enough) ...[
+              const Center(child: EmptyIllustration(kind: EmptyKind.partial, width: 160, height: 70)),
+              const SizedBox(height: 12),
+            ],
             Text(section.summary),
             if (enough && body != null) ...[const SizedBox(height: 16), body!],
             Theme(

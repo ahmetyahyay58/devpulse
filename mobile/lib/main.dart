@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'ui/motion.dart';
+import 'ui/brand_loader.dart';
 
 import 'ui/theme_settings.dart';
 
@@ -121,7 +122,7 @@ class _DevPulseAppState extends State<DevPulseApp> {
         onContinue: () => setState(() => _serverReady = true), // çevrimdışı da açılabilsin
       );
     }
-    if (_restoring || !_serverReady) return const Scaffold(body: PageLoader());
+    if (_restoring || !_serverReady) return const BrandLoader(); // açılış: logo + nabız
     final session = _session;
     if (session == null) {
       return LoginScreen(

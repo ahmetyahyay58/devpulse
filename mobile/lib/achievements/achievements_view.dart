@@ -71,7 +71,7 @@ class _AchievementsViewState extends State<AchievementsView> {
                     TextButton(onPressed: controller.load, child: const Text('Tekrar dene')),
                   ],
                 )
-              : const PageLoader();
+              : const SkeletonList(); // iskelet: rozet kartlarının taslağı
         } else {
           final badges = (a['badges'] as List).cast<Map<String, dynamic>>();
           body = Column(

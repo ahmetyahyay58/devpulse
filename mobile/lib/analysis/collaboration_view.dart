@@ -28,7 +28,7 @@ class CollaborationView extends StatelessWidget {
                   Text(controller.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   TextButton(onPressed: controller.load, child: const Text('Tekrar dene')),
                 ])
-              : const PageLoader();
+              : const SkeletonList(heights: [180]);
         } else {
           body = MetricCard(title: 'İşbirliği', section: c, body: _details(context, c));
         }

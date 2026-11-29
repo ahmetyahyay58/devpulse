@@ -356,3 +356,81 @@ class PageLoader extends StatelessWidget {
     child: Padding(padding: EdgeInsets.all(24), child: PulseLoader()),
   );
 }
+
+/// İskelet yükleme: sekme verisi gelirken kartların soluk taslakları; üzerlerinden ışık geçer
+/// (yükleme sürdükçe tekrar eder, animasyonlar kapalıysa durgun). Ekran okuyucu "Yükleniyor" der.
+class SkeletonList extends StatefulWidget {
+  const SkeletonList({super.key, this.heights = const [44, 120, 150, 150], this.kpiRow = false});
+
+  /// Genel Bakış taslağı: başlık, haftalık kart, 2x2 KPI, takvim.
+  const SkeletonList.overview({super.key}) : heights = const [116, 0, 170], kpiRow = true;
+
+  final List<double> heights; // 0: KPI ızgarasının yeri ([kpiRow] açıksa)
+  final bool kpiRow;
+
+  @override
+  State<SkeletonList> createState() => _SkeletonListState();
+}
+
+class _SkeletonListState extends State<SkeletonList> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.off(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final base = scheme.surfaceContainerHigh.withValues(alpha: 0.7);
+    final glow = scheme.primary.withValues(alpha: 0.16);
+    Widget block(double h) => AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final x = -1.5 + 3 * Curves.easeInOut.transform(_c.value); // ışığın yeri: soldan sağa
+            return Container(
+              height: h,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                color: base,
+                gradient: Motion.off(context)
+                    ? null
+                    : LinearGradient(
+                        begin: Alignment(x - 0.6, -0.3),
+                        end: Alignment(x + 0.6, 0.3),
+                        colors: [base, Color.alphaBlend(glow, base), base],
+                      ),
+              ),
+            );
+          },
+        );
+    return Semantics(
+      label: 'Yükleniyor',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final h in widget.heights) ...[
+          if (h == 0 && widget.kpiRow)
+            Column(children: [
+              Row(children: [Expanded(child: block(72)), const SizedBox(width: 8), Expanded(child: block(72))]),
+              const SizedBox(height: 8),
+              Row(children: [Expanded(child: block(72)), const SizedBox(width: 8), Expanded(child: block(72))]),
+            ])
+          else
+            block(h),
+          const SizedBox(height: 12),
+        ],
+      ]),
+    );
+  }
+}

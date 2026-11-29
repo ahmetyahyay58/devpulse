@@ -27,7 +27,7 @@ class TechnologyView extends StatelessWidget {
                   Text(controller.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   TextButton(onPressed: controller.load, child: const Text('Tekrar dene')),
                 ])
-              : const PageLoader();
+              : const SkeletonList(heights: [150, 170]);
         } else {
           body = _content(context, t);
         }

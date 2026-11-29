@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/responsive.dart';
 import '../ui/motion.dart';
 
 import '../ai/ai_features.dart';
@@ -36,7 +37,7 @@ class TechnologyView extends StatelessWidget {
           children: [
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: BoxConstraints(maxWidth: contentMaxWidth(context)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

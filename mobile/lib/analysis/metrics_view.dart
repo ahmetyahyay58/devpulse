@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/responsive.dart';
 import '../ui/motion.dart';
 
 import '../ai/ai_features.dart';
@@ -36,23 +37,15 @@ class MetricsView extends StatelessWidget {
                 )
               : const SkeletonList(heights: [150, 190, 150]);
         } else {
-          body = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          // Kartlar sırayla yükselerek gelir; geniş ekranda iki sütun.
+          body = TwoColumns(
             children: [
-              // Kartlar sırayla yükselerek gelir.
               Rise(child: _continuity(o.continuity)),
-              const SizedBox(height: 12),
               Rise(index: 1, child: _rhythm(o)),
-              const SizedBox(height: 12),
               Rise(index: 2, child: _sessions(o.sessions)),
-              if (controller.changePoints != null) ...[
-                const SizedBox(height: 12),
+              if (controller.changePoints != null)
                 Rise(index: 3, child: ChangePointsCard(section: controller.changePoints!)),
-              ],
-              if (controller.anomalies != null) ...[
-                const SizedBox(height: 12),
-                Rise(index: 4, child: _anomalies(controller.anomalies!)),
-              ],
+              if (controller.anomalies != null) Rise(index: 4, child: _anomalies(controller.anomalies!)),
             ],
           );
         }
@@ -61,7 +54,7 @@ class MetricsView extends StatelessWidget {
           children: [
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: BoxConstraints(maxWidth: contentMaxWidth(context)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

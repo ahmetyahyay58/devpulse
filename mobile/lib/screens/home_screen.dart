@@ -1,3 +1,4 @@
+import '../ui/responsive.dart';
 import '../ui/aurora.dart';
 import '../ui/capsule_nav.dart';
 import '../ui/motion.dart';
@@ -295,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: tabPadding,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: BoxConstraints(maxWidth: contentMaxWidth(context)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

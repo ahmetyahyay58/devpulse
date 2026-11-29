@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../ui/responsive.dart';
+
 import '../api/api_client.dart';
 import '../overview/overview_controller.dart';
 import 'collaboration_view.dart';
@@ -26,7 +28,7 @@ class _AnalysisViewState extends State<AnalysisView> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: BoxConstraints(maxWidth: contentMaxWidth(context)),
           child: SizedBox(
             width: double.infinity,
             child: SegmentedButton<int>(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/responsive.dart';
 import '../ui/motion.dart';
 
 import '../ai/ai_features.dart';
@@ -73,7 +74,7 @@ class _ProjectsViewState extends State<ProjectsView> {
           children: [
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: BoxConstraints(maxWidth: contentMaxWidth(context)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -83,14 +84,15 @@ class _ProjectsViewState extends State<ProjectsView> {
                       _ClustersSection(future: _clusterData!)
                     else ...[
                       Rise(child: _SummaryCard(data: data)),
-                      // Proje kartları sırayla gelir (ilk 8'i kademeli, gerisi birlikte).
-                      for (final (i, p) in scored.indexed) ...[
-                        const SizedBox(height: 8),
-                        Rise(
-                          index: 1 + (i < 8 ? i : 8),
-                          child: _ProjectCard(project: p),
-                        ),
-                      ],
+                      // Proje kartları sırayla gelir (ilk 8'i kademeli, gerisi birlikte); geniş ekranda iki sütun.
+                      const SizedBox(height: 8),
+                      TwoColumns(
+                        gap: 8,
+                        children: [
+                          for (final (i, p) in scored.indexed)
+                            Rise(index: 1 + (i < 8 ? i : 8), child: _ProjectCard(project: p)),
+                        ],
+                      ),
                       if (unscored.isNotEmpty) ...[
                         const SizedBox(height: 24),
                         Text('Puanlanmayan repolar', style: Theme.of(context).textTheme.titleMedium),

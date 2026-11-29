@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../ui/responsive.dart';
 import '../ui/motion.dart';
 
 import '../ui/theme_settings.dart';
@@ -114,7 +115,7 @@ class _AchievementsViewState extends State<AchievementsView> {
           children: [
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: BoxConstraints(maxWidth: contentMaxWidth(context)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -142,30 +143,28 @@ class _BadgeGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Telefonda iki, geniş ekranda dört sütun; satırdaki kutular aynı yükseklikte.
+    final cols = isWide(context) ? 4 : 2;
     return Column(
       children: [
-        for (var i = 0; i < badges.length; i += 2)
+        for (var i = 0; i < badges.length; i += cols)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Rise(
-                      index: (i ~/ 2).clamp(0, 6),
-                      child: BadgeTile(badge: badges[i]),
+                  for (var k = 0; k < cols; k++) ...[
+                    if (k > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: i + k < badges.length
+                          ? Rise(
+                              index: (i ~/ cols).clamp(0, 6),
+                              child: BadgeTile(badge: badges[i + k]),
+                            )
+                          : const SizedBox(),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: i + 1 < badges.length
-                        ? Rise(
-                            index: (i ~/ 2).clamp(0, 6),
-                            child: BadgeTile(badge: badges[i + 1]),
-                          )
-                        : const SizedBox(),
-                  ),
+                  ],
                 ],
               ),
             ),

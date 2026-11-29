@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/responsive.dart';
 import '../ui/motion.dart';
 
 import '../ai/ai_features.dart';
@@ -33,7 +34,7 @@ class CollaborationView extends StatelessWidget {
           body = MetricCard(title: 'İşbirliği', section: c, body: _details(context, c));
         }
         return ListView(padding: tabPadding, children: [
-          Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: body)),
+          Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: contentMaxWidth(context)), child: body)),
         ]);
       },
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../ui/empty_state.dart';
 import '../ui/motion.dart';
+import '../ui/responsive.dart';
 import '../ui/theme_settings.dart';
 import 'charts.dart';
 import 'commit_types_card.dart';
@@ -51,15 +52,18 @@ class OverviewSection extends StatelessWidget {
               weeklyCommits: controller.weeklyCommits,
             ),
             const SizedBox(height: 12),
-            if (controller.calendar != null)
-              Rise(
-                index: 5,
-                child: _CalendarCard(data: controller.calendar!, anomalyDays: _anomalyDays()),
-              ),
-            if (controller.commitTypes != null) ...[
-              const SizedBox(height: 12),
-              Rise(index: 6, child: CommitTypesCard(section: controller.commitTypes!)),
-            ],
+            // Geniş ekranda takvim ve commit türleri yan yana; telefonda alt alta.
+            TwoColumns(
+              children: [
+                if (controller.calendar != null)
+                  Rise(
+                    index: 5,
+                    child: _CalendarCard(data: controller.calendar!, anomalyDays: _anomalyDays()),
+                  ),
+                if (controller.commitTypes != null)
+                  Rise(index: 6, child: CommitTypesCard(section: controller.commitTypes!)),
+              ],
+            ),
           ],
         );
       },
@@ -146,21 +150,24 @@ class _KpiGrid extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            tile('Toplam commit', kpi['total_commits'], '', 'total_commits', weeklyCommits),
-            const SizedBox(width: 8),
-            tile('Aktif gün', kpi['active_days'], '', 'active_days'),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            tile('En uzun seri', longestStreak, 'gün'),
-            const SizedBox(width: 8),
-            tile('Repo', kpi['repos'], '', 'repos'),
-          ],
-        ),
+        // Telefonda 2x2, geniş ekranda tek sıra.
+        ...() {
+          final total = tile('Toplam commit', kpi['total_commits'], '', 'total_commits', weeklyCommits);
+          final active = tile('Aktif gün', kpi['active_days'], '', 'active_days');
+          final streak = tile('En uzun seri', longestStreak, 'gün');
+          final repos = tile('Repo', kpi['repos'], '', 'repos');
+          const gap = SizedBox(width: 8);
+          if (isWide(context)) {
+            return [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [total, gap, active, gap, streak, gap, repos]),
+            ];
+          }
+          return [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [total, gap, active]),
+            const SizedBox(height: 8),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [streak, gap, repos]),
+          ];
+        }(),
         const SizedBox(height: 8),
         // Çizginin kaynağı yazılı: yalnız gerçek haftalık seri olan KPI'da çizgi var.
         if (weeklyCommits.length >= 2)

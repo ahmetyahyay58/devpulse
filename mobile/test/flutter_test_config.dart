@@ -10,7 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Arayüz animasyonları da kapatılır (sayılar ve kartlar hemen son halinde). Hareketin kendisi
 /// test/motion_test.dart'ta animasyon açıkken ayrıca denenir.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-  SharedPreferences.setMockInitialValues({});
+  // Tanıtım görülmüş sayılır (yoksa her uygulama testi tanıtımla açılırdı); tanıtım kendi testinde.
+  SharedPreferences.setMockInitialValues({'onboarding_seen': true});
   Motion.testMode = true;
   await testMain();
 }

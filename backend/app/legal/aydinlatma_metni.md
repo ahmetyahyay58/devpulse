@@ -33,6 +33,7 @@ Yalnızca "read:user" (profilini okuma). Uygulama özel repolarına ve koduna er
 - Haftalık bildirim tercihin (Android, varsayılan kapalı): telefonunda tutulur. Bildirim telefonda planlanır, sunucudan gönderilmez ve içinde sayı yoktur; çıkış yaptığında iptal edilir.
 - Paylaşım kartı telefonunda üretilir; yalnızca sen "Paylaş" dersen telefondan çıkar.
 - Tema tercihin (Sistem, Açık ya da Koyu): telefonunda tutulur, sunucuya gönderilmez.
+- İlk açılış tanıtımını gördüğün bilgisi (yalnızca "görüldü"): tanıtım bir daha gösterilmesin diye telefonunda tutulur, sunucuya gönderilmez.
 - Gördüğün rozetlerin listesi (yalnızca rozet adları, ör. "streak7"): yeni açılan bir rozeti bir kez kutlamak için telefonunda tutulur, sunucuya gönderilmez.
 
 ## Verinin işlenme amacı

@@ -34,7 +34,8 @@ Future<void> _tapChip(WidgetTester tester, String text) async {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // Her test boş depoyla başlar; tanıtım görülmüş sayılır (tanıtım onboarding_test.dart'ta).
+  setUp(() => SharedPreferences.setMockInitialValues({'onboarding_seen': true}));
 
   testWidgets('AI yorumu kartında üç soru çipi', (tester) async {
     await _start(tester, FakeBackend());

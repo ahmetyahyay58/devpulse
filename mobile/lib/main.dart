@@ -13,6 +13,7 @@ import 'auth/session_store.dart';
 import 'config.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/onboarding_screen.dart';
 
 void main() {
   final api = ApiClient(baseUrl: apiBaseUrl);
@@ -35,6 +36,7 @@ class DevPulseApp extends StatefulWidget {
 class _DevPulseAppState extends State<DevPulseApp> {
   Session? _session;
   bool _restoring = true; // açılışta kayıtlı oturum aranıyor
+  bool? _onboardingSeen; // null: henüz okunmadı; false: tanıtım gösterilecek
   // Sunucu uyandırma (docs/dagitim.md): ücretsiz bulut sunucusu boşta uyur, ilk istek ~1 dk sürer.
   // Bu sürede uygulama hata yerine "Sunucu uyanıyor" gösterir.
   bool _serverReady = false;
@@ -76,6 +78,9 @@ class _DevPulseAppState extends State<DevPulseApp> {
   void initState() {
     super.initState();
     ThemeController.instance.load(); // kayıtlı tema tercihi (yoksa Sistem)
+    OnboardingStore.seen().then((v) {
+      if (mounted) setState(() => _onboardingSeen = v);
+    });
     _wakeServer();
     widget.auth.restore().then((session) {
       if (mounted) {
@@ -122,7 +127,9 @@ class _DevPulseAppState extends State<DevPulseApp> {
         onContinue: () => setState(() => _serverReady = true), // çevrimdışı da açılabilsin
       );
     }
-    if (_restoring || !_serverReady) return const BrandLoader(); // açılış: logo + nabız
+    if (_restoring || !_serverReady || _onboardingSeen == null) return const BrandLoader(); // açılış: logo + nabız
+    // İlk açılış: üç sayfalık tanıtım bir kez (görüldüğü bilgisi yalnız bu cihazda).
+    if (_onboardingSeen == false) return OnboardingScreen(onDone: () => setState(() => _onboardingSeen = true));
     final session = _session;
     if (session == null) {
       return LoginScreen(

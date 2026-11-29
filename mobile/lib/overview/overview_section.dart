@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../ui/empty_state.dart';
 import '../ui/motion.dart';
+import '../ui/theme_settings.dart';
 import 'charts.dart';
 import 'commit_types_card.dart';
 import 'overview_controller.dart';
@@ -43,7 +44,12 @@ class OverviewSection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _KpiGrid(kpi: o.kpi, longestStreak: o.continuity.raw['longest_streak']),
+            _KpiGrid(
+              kpi: o.kpi,
+              longestStreak: o.continuity.raw['longest_streak'],
+              previous: controller.previousKpi,
+              weeklyCommits: controller.weeklyCommits,
+            ),
             const SizedBox(height: 12),
             if (controller.calendar != null)
               Rise(
@@ -82,17 +88,22 @@ class OverviewSection extends StatelessWidget {
 /// Dört KPI kartı, 2x2 ızgara: toplam commit, aktif gün, en uzun seri, repo.
 /// (Güncel seri ve son 30 gün Süreklilik kartında.)
 class _KpiGrid extends StatelessWidget {
-  const _KpiGrid({required this.kpi, required this.longestStreak});
+  const _KpiGrid({required this.kpi, required this.longestStreak, this.previous, this.weeklyCommits = const []});
   final Map<String, int> kpi;
   final Object? longestStreak; // Süreklilik bölümünden (gün)
+  final Map<String, int>? previous; // senkrondan önceki KPI'lar (yalnız senkron sonrası)
+  final List<int> weeklyCommits; // son 12 hafta, haftalık commit (değişim noktası serisi)
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Her kutu sırayla yükselir, sayı 0'dan sayarak gelir, basınca hafifçe küçülür.
+    // Senkron sonrası: eski değerden yenisine sayar, yanında fark ("+12" / "−3") görünür.
     var order = 0;
-    Widget tile(String label, Object? value, [String unit = '']) {
+    Widget tile(String label, Object? value, [String unit = '', String? key, List<int>? spark]) {
       final i = order++;
+      final before = key == null ? null : previous?[key];
+      final delta = value is int && before != null ? value - before : 0;
       return Expanded(
         child: Rise(
           index: 1 + i,
@@ -105,19 +116,24 @@ class _KpiGrid extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (value is int)
-                      CountUp(
-                        value: value,
-                        delayMs: 80 + i * Motion.stagger,
-                        style: theme.textTheme.headlineSmall,
-                        suffix: unit.isEmpty ? '' : ' $unit',
-                        suffixStyle: theme.textTheme.bodyMedium,
-                      )
+                      Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+                        CountUp(
+                          value: value,
+                          from: before ?? 0,
+                          delayMs: 80 + i * Motion.stagger,
+                          style: theme.textTheme.headlineSmall,
+                          suffix: unit.isEmpty ? '' : ' $unit',
+                          suffixStyle: theme.textTheme.bodyMedium,
+                        ),
+                        if (delta != 0) DeltaChip(delta: delta, color: mintColor(context)),
+                      ])
                     else
                       Text.rich(TextSpan(children: [
                         TextSpan(text: '${value ?? '-'}', style: theme.textTheme.headlineSmall),
                         if (unit.isNotEmpty) TextSpan(text: ' $unit', style: theme.textTheme.bodyMedium),
                       ])),
                     Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    if (spark != null && spark.length >= 2) ...[const SizedBox(height: 4), Sparkline(values: spark)],
                   ],
                 ),
               ),
@@ -132,16 +148,26 @@ class _KpiGrid extends StatelessWidget {
       children: [
         Row(
           children: [
-            tile('Toplam commit', kpi['total_commits']),
+            tile('Toplam commit', kpi['total_commits'], '', 'total_commits', weeklyCommits),
             const SizedBox(width: 8),
-            tile('Aktif gün', kpi['active_days']),
+            tile('Aktif gün', kpi['active_days'], '', 'active_days'),
           ],
         ),
         const SizedBox(height: 8),
         Row(
-          children: [tile('En uzun seri', longestStreak, 'gün'), const SizedBox(width: 8), tile('Repo', kpi['repos'])],
+          children: [
+            tile('En uzun seri', longestStreak, 'gün'),
+            const SizedBox(width: 8),
+            tile('Repo', kpi['repos'], '', 'repos'),
+          ],
         ),
         const SizedBox(height: 8),
+        // Çizginin kaynağı yazılı: yalnız gerçek haftalık seri olan KPI'da çizgi var.
+        if (weeklyCommits.length >= 2)
+          Text(
+            'Çizgi: son ${weeklyCommits.length} haftanın haftalık commit sayısı.',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
         Text(
           'Commit sayısı üretkenliği ya da kaliteyi ölçmez; yalnızca çalışma alışkanlığını betimler.',
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),

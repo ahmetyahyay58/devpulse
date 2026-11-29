@@ -23,9 +23,28 @@ class OverviewController extends ChangeNotifier {
   bool loading = false;
   bool _disposed = false;
 
+  /// Senkrondan önceki KPI'lar: yalnız senkron sonrası yüklemede dolu olur ve KPI'lar eski değerden
+  /// yenisine sayıp yanında farkı gösterir. Bellekte, bu oturumun ekranında; çıkışta denetleyiciyle
+  /// birlikte gider (başka hesabın sayısıyla kıyaslanmaz). Sıradan yenilemede boşalır.
+  Map<String, int>? previousKpi;
+  Map<String, int>? _pendingPrevious;
+
+  /// Senkron bitti, yeniden yüklenecek: şu anki KPI'ları kıyas için sakla.
+  void markResync() => _pendingPrevious = overview == null ? null : Map.of(overview!.kpi);
+
+  /// Son 12 haftanın haftalık commit sayıları (değişim noktası serisinden; eskiden yeniye). Yoksa boş.
+  List<int> get weeklyCommits {
+    final weeks = changePoints?.raw['weeks'] as List?;
+    if (weeks == null) return const [];
+    final all = [for (final w in weeks) ((w as Map)['commits'] as num).toInt()];
+    return all.length <= 12 ? all : all.sublist(all.length - 12);
+  }
+
   Future<void> load() async {
     loading = true;
     error = null;
+    previousKpi = _pendingPrevious;
+    _pendingPrevious = null;
     _notify();
     try {
       // İstekler aynı anda gider; hepsi bitince devam edilir.

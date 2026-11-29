@@ -137,7 +137,9 @@ class _HomeScreenState extends State<HomeScreen> {
   void _reloadWhenSyncFinishes() {
     final running = _sync.isRunning;
     if (_wasRunning && !running && _sync.job?.status == 'done') {
-      _overview.load();
+      _overview
+        ..markResync() // KPI'lar eski değerden yenisine sayar, farkı gösterir
+        ..load();
       _projects.load();
       _cv.load();
       _loadAvatar(); // senkron profil fotoğrafını güncelleyebilir

@@ -427,3 +427,67 @@ class ContributionHeatmap extends StatelessWidget {
     );
   }
 }
+
+/// İnce eğilim çizgisi (KPI'ların altında): kendini soldan sağa çizer, altı hafif dolu, son nokta
+/// vurgulu. Eksen ve sayı yok; anlamı kartın altındaki yazı söyler (ör. "son 12 hafta").
+class Sparkline extends StatelessWidget {
+  const Sparkline({super.key, required this.values, this.height = 22});
+  final List<int> values;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    if (values.length < 2) return SizedBox(height: height);
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: OnEnter(
+          ms: 800,
+          delayMs: 300,
+          builder: (context, t, _) => CustomPaint(painter: _SparkPainter(values, color, seg(t, 0, 1))),
+        ),
+      ),
+    );
+  }
+}
+
+class _SparkPainter extends CustomPainter {
+  _SparkPainter(this.values, this.color, this.progress);
+  final List<int> values;
+  final Color color;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final maxV = values.reduce(math.max), minV = values.reduce(math.min);
+    final span = maxV == minV ? 1 : maxV - minV;
+    Offset at(int i) => Offset(
+          2 + i * (size.width - 4) / (values.length - 1),
+          size.height - 3 - (maxV == minV ? 0.5 : (values[i] - minV) / span) * (size.height - 6),
+        );
+    final line = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i < values.length; i++) {
+      line.lineTo(at(i).dx, at(i).dy);
+    }
+    final area = Path.from(line)
+      ..lineTo(at(values.length - 1).dx, size.height)
+      ..lineTo(at(0).dx, size.height)
+      ..close();
+    canvas.drawPath(area, Paint()..color = color.withValues(alpha: 0.14 * progress));
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final m in line.computeMetrics()) {
+      canvas.drawPath(m.extractPath(0, m.length * progress), stroke);
+    }
+    if (progress >= 1) canvas.drawCircle(at(values.length - 1), 2.4, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) => old.progress != progress || old.values != values || old.color != color;
+}

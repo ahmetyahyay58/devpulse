@@ -6,15 +6,23 @@ import 'package:devpulse/ui/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: Center(child: child)));
+Widget _wrap(Widget child) => MaterialApp(
+  home: Scaffold(body: Center(child: child)),
+);
 
 void main() {
   testWidgets('veri yeterliliği rozeti: üç durum, her biri ikon ve yazıyla', (tester) async {
-    await tester.pumpWidget(_wrap(const Column(children: [
-      SufficiencyBadge(Sufficiency.normal),
-      SufficiencyBadge(Sufficiency.low),
-      SufficiencyBadge(Sufficiency.none),
-    ])));
+    await tester.pumpWidget(
+      _wrap(
+        const Column(
+          children: [
+            SufficiencyBadge(Sufficiency.normal),
+            SufficiencyBadge(Sufficiency.low),
+            SufficiencyBadge(Sufficiency.none),
+          ],
+        ),
+      ),
+    );
     expect(find.text('Normal'), findsOneWidget);
     expect(find.text('Düşük güven'), findsOneWidget);
     expect(find.text('Yeterli veri yok'), findsOneWidget);
@@ -29,10 +37,16 @@ void main() {
   });
 
   testWidgets('boş durum çizimi iki türde de çizilir', (tester) async {
-    await tester.pumpWidget(_wrap(const Column(children: [
-      EmptyIllustration(kind: EmptyKind.none),
-      EmptyIllustration(kind: EmptyKind.partial),
-    ])));
+    await tester.pumpWidget(
+      _wrap(
+        const Column(
+          children: [
+            EmptyIllustration(kind: EmptyKind.none),
+            EmptyIllustration(kind: EmptyKind.partial),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(EmptyIllustration), findsNWidgets(2));
     expect(tester.takeException(), isNull);

@@ -144,6 +144,7 @@ class CountUp extends StatelessWidget {
   const CountUp({
     super.key,
     required this.value,
+    this.from = 0,
     this.style,
     this.suffix = '',
     this.suffixStyle,
@@ -151,6 +152,7 @@ class CountUp extends StatelessWidget {
     this.delayMs = 0,
   });
   final int value;
+  final int from; // başlangıç: 0 (giriş) ya da senkrondan önceki değer (fark gösteriminde)
   final TextStyle? style;
   final String suffix; // birim ("gün"): sayıyla aynı satırda, daha küçük
   final TextStyle? suffixStyle;
@@ -167,13 +169,76 @@ class CountUp extends StatelessWidget {
       builder: (context, t, _) => Text.rich(
         TextSpan(
           children: [
-            TextSpan(text: '${(value * seg(t, 0, 1)).round()}', style: style),
+            TextSpan(text: '${(from + (value - from) * seg(t, 0, 1)).round()}', style: style),
             if (suffix.isNotEmpty) TextSpan(text: suffix, style: suffixStyle),
           ],
         ),
       ),
     ),
   );
+}
+
+/// Senkron sonrası fark çipi ("+12" / "−3"): nane vurgu, belirir, 4 sn sonra solar.
+/// Azalmayı da gizlemeden gösterir. Ekran okuyucu "12 arttı" / "3 azaldı" der.
+class DeltaChip extends StatefulWidget {
+  const DeltaChip({super.key, required this.delta, required this.color});
+  final int delta;
+  final Color color;
+
+  @override
+  State<DeltaChip> createState() => _DeltaChipState();
+}
+
+class _DeltaChipState extends State<DeltaChip> {
+  bool _visible = true;
+  Timer? _hide;
+
+  @override
+  void initState() {
+    super.initState();
+    _hide = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _visible = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _hide?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.delta;
+    final text = d > 0 ? '+$d' : '−${-d}';
+    return Semantics(
+      label: d > 0 ? '$d arttı' : '${-d} azaldı',
+      excludeSemantics: true,
+      child: AnimatedOpacity(
+        opacity: _visible ? 1 : 0,
+        duration: Motion.of(context, 400),
+        child: OnEnter(
+          ms: 420,
+          delayMs: 300,
+          builder: (context, t, child) => Opacity(
+            opacity: seg(t, 0, 0.6),
+            child: Transform.translate(
+              offset: Offset(0, 6 * (1 - Motion.spring.transform(t))),
+              child: child,
+            ),
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: widget.color.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: widget.color)),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Basınca hafifçe (%3) küçülen ve dokununca hafif titreşim veren sarmalayıcı.

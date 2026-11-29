@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:devpulse/achievements/badge_art.dart';
 import 'package:devpulse/api/api_client.dart';
 import 'package:devpulse/screens/file_saver.dart';
 import 'package:devpulse/share/share_card.dart';
@@ -31,10 +32,15 @@ void main() {
     expect(find.text('120'), findsOneWidget); // bu yılın commit sayısı
     expect(find.text('Dart'), findsOneWidget);
     expect(find.textContaining('repo adı, commit mesajı ve e-posta yok'), findsOneWidget);
+    // Rozetler çizimle ve yalnız açılmış olanlar (kilitli ya da gizli rozet kartta yok).
+    // Sahte sunucuda 5 rozet açık (streak7, docs, reviewer, long_haul, new_year); gizli-2 kilitli.
+    expect(find.byType(BadgeArt), findsNWidgets(5));
+    expect(find.bySemanticsLabel(RegExp('kilitli')), findsNothing);
 
     await tester.runAsync(() async {
       await tester.tap(find.text('Paylaş'));
-      for (var i = 0; i < 100 && saved.isEmpty; i++) {
+      // Test ortamında logonun önbelleğe alınması zaman aşımına (3 sn) kadar sürer; cihazda anlık.
+      for (var i = 0; i < 300 && saved.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
     });

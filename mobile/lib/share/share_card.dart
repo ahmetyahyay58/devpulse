@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../ui/motion.dart';
 import 'package:flutter/rendering.dart';
 
+import '../achievements/badge_art.dart';
 import '../api/api_client.dart';
 import '../screens/file_saver.dart';
 import '../ui/toast.dart';
@@ -26,72 +27,143 @@ class ShareCardData {
   final int year;
   final int commits, activeDays, longestStreak;
   final String? topLanguage;
-  final List<String> badges; // açılan rozetlerin adları
+  final List<Map<String, dynamic>> badges; // yalnız açılmış rozetler (çizimleriyle gösterilir)
 
-  factory ShareCardData.of(String login, YearSummary s, List<String> badges) => ShareCardData(
-        login: login, year: s.year, commits: s.commits, activeDays: s.activeDays,
-        longestStreak: s.longestStreak, topLanguage: s.topLanguage, badges: badges,
-      );
+  factory ShareCardData.of(String login, YearSummary s, List<Map<String, dynamic>> badges) => ShareCardData(
+    login: login,
+    year: s.year,
+    commits: s.commits,
+    activeDays: s.activeDays,
+    longestStreak: s.longestStreak,
+    topLanguage: s.topLanguage,
+    badges: badges,
+  );
 }
 
-/// Kartın kendisi: sabit boyut (360×450), kendi renkleriyle; tema değişse de aynı görünür.
+/// Kartın kendisi: sabit boyut (360×450). Resim olarak paylaşıldığı için temaya bağlı değil, kendi
+/// sabit renkleriyle (logonun koyu zemini, mor ve nane ışık) çizilir; açık temada da aynı görünür.
+/// Günlük takvim gibi ayrıntı yok: yalnız kullanıcı adı ve yıllık toplu sayılar.
 class ShareCard extends StatelessWidget {
   const ShareCard({super.key, required this.data});
   final ShareCardData data;
 
   static const size = Size(360, 450);
+  static const _ink = Color(0xFF090B14);
+  static const _text = Color(0xFFECEBFF);
+  static const _muted = Color(0xFFA9A6CC);
+  static const _lavender = Color(0xFFA99CFF);
 
   @override
   Widget build(BuildContext context) {
-    const white = Colors.white;
     Widget stat(String value, String label) => Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(value, style: const TextStyle(color: white, fontSize: 26, fontWeight: FontWeight.w700)),
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-          ]),
-        );
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: _text, fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+          Text(label, style: const TextStyle(color: _muted, fontSize: 11.5)),
+        ],
+      ),
+    );
     return SizedBox.fromSize(
       size: size,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF1E3A8A), Color(0xFF7C3AED)],
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
-              Icon(Icons.insights, color: white, size: 20),
-              SizedBox(width: 6),
-              Text('DevPulse', style: TextStyle(color: white, fontSize: 16, fontWeight: FontWeight.w600)),
-            ]),
-            const SizedBox(height: 20),
-            Text(data.login, style: const TextStyle(color: white, fontSize: 24, fontWeight: FontWeight.w700),
-                overflow: TextOverflow.ellipsis),
-            Text('${data.year} yılı', style: const TextStyle(color: Colors.white70, fontSize: 14)),
-            const SizedBox(height: 24),
-            Row(children: [stat('${data.commits}', 'commit'), stat('${data.activeDays}', 'aktif gün')]),
-            const SizedBox(height: 16),
-            Row(children: [
-              stat('${data.longestStreak} gün', 'en uzun seri'),
-              stat(data.topLanguage ?? '-', 'en çok dil'),
-            ]),
-            const Spacer(),
-            Text(data.badges.isEmpty ? 'Henüz açılan rozet yok' : 'Rozetler',
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
-            const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final b in data.badges.take(6))
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(12)),
-                  child: Text(b, style: const TextStyle(color: white, fontSize: 11)),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(color: _ink),
+          child: DecoratedBox(
+            // Arka ışık: sol üstte mor, sağda nane (hareketsiz).
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(-0.9, -1),
+                radius: 1.1,
+                colors: [Color(0x8C6C5CE7), Color(0x006C5CE7)],
+              ),
+            ),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(1.1, 0.25),
+                  radius: 0.8,
+                  colors: [Color(0x2E3DD6BB), Color(0x003DD6BB)],
                 ),
-            ]),
-          ]),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.asset('assets/brand/logo_mark.png', width: 28, height: 28),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: 'Dev', style: TextStyle(color: _text)),
+                              TextSpan(text: 'Pulse', style: TextStyle(color: _lavender)),
+                            ],
+                          ),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                        const Spacer(),
+                        Text('${data.year}', style: const TextStyle(color: _muted, fontSize: 13)),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      data.login,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: _text, fontSize: 18, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 10),
+                    // Büyük sayı: yılın commit'i.
+                    Text(
+                      '${data.commits}',
+                      style: const TextStyle(color: _text, fontSize: 52, fontWeight: FontWeight.w800, height: 1),
+                    ),
+                    const Text('commit', style: TextStyle(color: _lavender, fontSize: 13, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        stat('${data.activeDays}', 'aktif gün'),
+                        stat('${data.longestStreak} gün', 'en uzun seri'),
+                        stat(data.topLanguage ?? '-', 'en çok dil'),
+                      ],
+                    ),
+                    const Spacer(),
+                    Text(
+                      data.badges.isEmpty ? 'Henüz açılan rozet yok' : 'Rozetler · ${data.badges.length} açık',
+                      style: const TextStyle(color: _muted, fontSize: 11.5),
+                    ),
+                    const SizedBox(height: 8),
+                    // Rozet çizimleri (en çok 6); yalnız açılmış olanlar.
+                    Row(
+                      children: [
+                        for (final b in data.badges.take(6))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: BadgeArt(badge: b, size: 42),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Yalnız herkese açık GitHub verisi · DevPulse',
+                      style: TextStyle(color: _muted, fontSize: 10),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -129,9 +201,10 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
       widget.api.get('/metrics/achievements'),
       if (widget.summary == null) widget.api.get('/metrics/year-summary'),
     ]);
+    // Yalnız açılmış rozetler (kilitli gizli rozetler zaten "gizli-*" anahtarıyla gelir, burada yok).
     final badges = [
       for (final b in (results[1]['badges'] as List).cast<Map<String, dynamic>>())
-        if (b['unlocked'] == true) b['name'] as String,
+        if (b['unlocked'] == true) b,
     ];
     final summary = widget.summary ?? YearSummary(results[2]);
     return ShareCardData.of(results[0]['login'] as String, summary, badges);
@@ -140,6 +213,11 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
   Future<void> _share(ShareCardData d) async {
     setState(() => _busy = true);
     try {
+      // Rozet çizimleri ve logo yüklenmeden görüntü alınırsa boş çıkar: önce yüklensin.
+      await Future.wait([
+        for (final b in d.badges.take(6)) loadBadgeSvg(artKeyFor(b)),
+        precacheImage(const AssetImage('assets/brand/logo_mark.png'), context),
+      ]).timeout(const Duration(seconds: 3), onTimeout: () => const []);
       final bytes = await captureBoundary(_key);
       final name = 'devpulse-kart-${d.year}.png';
       await widget.saveFile(Uint8List.fromList(bytes), name);

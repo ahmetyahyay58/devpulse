@@ -82,6 +82,8 @@ void main() {
   testWidgets('"Giden veri" ekranı gönderilen sayıları gösterir', (tester) async {
     await _start(tester, FakeBackend()..aiConsent = true);
     await _tapChip(tester, 'Güçlü yanım ne?');
+    await tester.ensureVisible(find.text('Giden veri')); // yüzen menünün altında kalmasın: kaydır
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Giden veri'));
     await tester.pumpAndSettle();
     expect(find.text('Yapay zekâya giden veri'), findsOneWidget);

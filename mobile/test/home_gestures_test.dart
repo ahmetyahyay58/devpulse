@@ -53,4 +53,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(mini().opacity, 1); // kaydırınca üst çubukta
   });
+
+  testWidgets('yana kaydırınca komşu sekmeye geçilir; uçlarda kalır; kısa kaydırma bir şey yapmaz', (tester) async {
+    await _home(tester);
+    int tab() => tester.widget<IndexedStack>(find.byType(IndexedStack).first).index!;
+    final center = tester.getCenter(find.byType(Scaffold).first);
+    Future<void> swipe(double dx) async {
+      await tester.flingFrom(center, Offset(dx, 0), 1200);
+      await tester.pumpAndSettle();
+    }
+
+    expect(tab(), 0);
+    await swipe(200); // sağa: soldaki sekme yok
+    expect(tab(), 0);
+    await swipe(-200); // sola: Analiz
+    expect(tab(), 1);
+
+    await tester.dragFrom(center, const Offset(-40, 0)); // kısa ve yavaş: geçiş yok
+    await tester.pumpAndSettle();
+    expect(tab(), 1);
+
+    for (var i = 0; i < 5; i++) {
+      await swipe(-200);
+    }
+    expect(tab(), 4); // CV'de durur
+    await swipe(200); // sağa: Başarımlar
+    expect(tab(), 3);
+  });
 }

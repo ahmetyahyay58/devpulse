@@ -3,7 +3,9 @@ import '../ui/aurora.dart';
 import '../ui/capsule_nav.dart';
 import '../ui/motion.dart';
 import '../ui/theme_settings.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../notify/weekly_widgets.dart';
 import '../ai/ai_controller.dart';
@@ -108,6 +110,14 @@ class _HomeScreenState extends State<HomeScreen> {
     _tab = i;
     _epochs[i]++;
   });
+
+  /// Yana kaydırma: sola kaydırınca sağdaki sekme, sağa kaydırınca soldaki. Uçlarda bir şey olmaz.
+  void _swipeTab(int step) {
+    final i = _tab + step;
+    if (i < 0 || i >= _epochs.length) return;
+    HapticFeedback.selectionClick(); // menüye dokunmadaki gibi küçük titreşim (web'de etkisiz)
+    _selectTab(i);
+  }
 
   @override
   void initState() {
@@ -257,16 +267,19 @@ class _HomeScreenState extends State<HomeScreen> {
         // AiScope: sekmelerdeki "Neden?" düğmeleri AI denetleyicisini buradan bulur.
         body: AiScope(
           ai: _ai,
-          child: IndexedStack(
-            index: _tab,
-            children: [
-              for (var i = 0; i < tabs.length; i++)
-                EntranceScope(
-                  epoch: _epochs[i],
-                  active: _tab == i,
-                  child: _TabSlide(dir: _dir, child: tabs[i]),
-                ),
-            ],
+          child: _SwipeTabs(
+            onSwipe: _swipeTab,
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                for (var i = 0; i < tabs.length; i++)
+                  EntranceScope(
+                    epoch: _epochs[i],
+                    active: _tab == i,
+                    child: _TabSlide(dir: _dir, child: tabs[i]),
+                  ),
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: CapsuleNavBar(
@@ -380,6 +393,37 @@ class _PullPulse extends StatelessWidget {
       },
     );
   }
+}
+
+/// Sekmeler arasında yana kaydırma. Parmak bırakılınca karar verilir: yeterince uzun (80 px) ya da
+/// hızlı (600 px/sn) bir yatay kaydırma sekme değiştirir. Yalnız dokunmatik ve kalem: web'de fareyle
+/// sürüklemek sekme değiştirmez. İçerideki yatay kaydırılan alanlar (ör. katkı takvimi) önceliklidir.
+class _SwipeTabs extends StatefulWidget {
+  const _SwipeTabs({required this.onSwipe, required this.child});
+  final void Function(int step) onSwipe; // 1: sağdaki sekme, -1: soldaki
+  final Widget child;
+
+  @override
+  State<_SwipeTabs> createState() => _SwipeTabsState();
+}
+
+class _SwipeTabsState extends State<_SwipeTabs> {
+  double _dx = 0;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    supportedDevices: const {PointerDeviceKind.touch, PointerDeviceKind.stylus},
+    onHorizontalDragStart: (_) => _dx = 0,
+    onHorizontalDragUpdate: (d) => _dx += d.delta.dx,
+    onHorizontalDragEnd: (d) {
+      final v = d.primaryVelocity ?? 0;
+      if (_dx.abs() < 80 && v.abs() < 600) return;
+      final dir = (v.abs() >= 600 ? v : _dx) < 0 ? 1 : -1; // parmak sola gidince sağdaki sekme
+      widget.onSwipe(dir);
+    },
+    child: widget.child,
+  );
 }
 
 /// Sekme girişi: yeni sekme, gidilen yönden 24 px kayarak ve belirerek gelir (yönsüzse yalnız belirir).

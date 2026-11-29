@@ -112,7 +112,13 @@ class _HealthCard extends StatelessWidget {
           children: [
             Text('Proje sağlığı', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
-            Center(child: ScoreRing(score: p.score ?? 0)),
+            // Listeden uçarak gelir (Hero); yerine oturunca yeniden dolmaz.
+            Center(
+              child: Hero(
+                tag: p,
+                child: Material(type: MaterialType.transparency, child: ScoreRing(score: p.score ?? 0, animate: false)),
+              ),
+            ),
             if (p.suggestion != null) ...[
               const SizedBox(height: 12),
               Row(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../ui/motion.dart';
 
 import '../ai/ai_features.dart';
+import '../overview/charts.dart';
 import 'project_detail_screen.dart';
 import 'projects_controller.dart';
 import 'projects_models.dart';
@@ -227,7 +228,15 @@ class _ProjectCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              if (p.scored) Text('${p.score}/100', style: theme.textTheme.titleMedium),
+              if (p.scored) ...[
+                // Küçük halka: detaya geçerken büyüyüp detaydaki halkaya dönüşür (Hero).
+                Hero(
+                  tag: p, // proje nesnesinin kendisi: aynı adlı iki repo olsa da etiket çakışmaz
+                  child: ScoreRing(score: p.score ?? 0, size: 30, stroke: 4, showLabel: false),
+                ),
+                const SizedBox(width: 8),
+                Text('${p.score}/100', style: theme.textTheme.titleMedium),
+              ],
               const Icon(Icons.chevron_right),
             ],
           ),

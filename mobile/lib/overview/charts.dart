@@ -229,29 +229,46 @@ class _DonutPainter extends CustomPainter {
 
 /// Tek değerli halka (0-100): dolu kısım mavi, kalan kısım yüzeye yakın iz. Sayı ortada yazılı.
 class ScoreRing extends StatelessWidget {
-  const ScoreRing({super.key, required this.score, this.size = 120, this.percent = false});
+  const ScoreRing({
+    super.key,
+    required this.score,
+    this.size = 120,
+    this.percent = false,
+    this.stroke = 12,
+    this.showLabel = true,
+    this.animate = true,
+  });
 
   final int score; // 0-100
   final double size;
   final bool percent; // true: ortada "%62" (puan değil, oran); false: "62/100"
+  final double stroke; // halka kalınlığı (küçük halkada ince)
+  final bool showLabel; // false: yalnız halka (listedeki küçük halka; sayı yanında yazılı)
+  final bool animate; // false: dolma animasyonu yok (ör. listeden uçarak gelen halka)
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final track = theme.colorScheme.surfaceContainerHighest;
     return SizedBox.square(
       dimension: size,
       child: Stack(
         alignment: Alignment.center,
         children: [
           // Halka dolarak gelir (taşmaz: puanın ötesine geçmez).
-          OnEnter(
-            ms: 1000,
-            builder: (context, t, _) => CustomPaint(
-              size: Size.square(size),
-              painter: _RingPainter(score / 100 * seg(t, 0, 1), theme.colorScheme.surfaceContainerHighest),
-            ),
-          ),
-          if (percent)
+          if (animate)
+            OnEnter(
+              ms: 1000,
+              builder: (context, t, _) => CustomPaint(
+                size: Size.square(size),
+                painter: _RingPainter(score / 100 * seg(t, 0, 1), track, stroke),
+              ),
+            )
+          else
+            CustomPaint(size: Size.square(size), painter: _RingPainter(score / 100, track, stroke)),
+          if (!showLabel)
+            const SizedBox.shrink()
+          else if (percent)
             Text('%$score', style: theme.textTheme.headlineSmall)
           else
             Text.rich(
@@ -269,11 +286,10 @@ class ScoreRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.fraction, this.track);
+  _RingPainter(this.fraction, this.track, this.stroke);
   final double fraction;
   final Color track;
-
-  static const stroke = 12.0;
+  final double stroke;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -290,7 +306,7 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.fraction != fraction || old.track != track;
+  bool shouldRepaint(_RingPainter old) => old.fraction != fraction || old.track != track || old.stroke != stroke;
 }
 
 /// GitHub tarzı katkı ısı haritası: sütunlar hafta, satırlar Pazartesi-Pazar.

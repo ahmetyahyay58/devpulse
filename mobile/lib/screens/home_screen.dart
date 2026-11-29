@@ -93,6 +93,15 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<int> _epochs = List.filled(5, 0);
   int _dir = 0; // son geçişin yönü: 1 sağdaki sekmeye, -1 soldakine
 
+  // Genel Bakış kaydırması: selamlama küçülüp üst çubuğa yerleşir. ValueNotifier: her kaydırma
+  // karesinde tüm ekranı değil yalnız başlığı yeniden çizer.
+  final _overviewScroll = ScrollController();
+  final _collapse = ValueNotifier<double>(0); // 0: büyük selamlama, 1: üst çubukta
+  final _pull = ValueNotifier<RefreshIndicatorStatus?>(null); // aşağı çekerek yenileme durumu
+
+  /// Aşağı çekince: verileri yeniden yükler (GitHub senkronu başlatmaz).
+  Future<void> _refresh() => Future.wait([_overview.load(), _projects.load()]);
+
   void _selectTab(int i) => setState(() {
     _dir = i > _tab ? 1 : (i < _tab ? -1 : 0);
     _tab = i;
@@ -104,6 +113,9 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _loadAvatar();
     _sync.addListener(_reloadWhenSyncFinishes);
+    _overviewScroll.addListener(() {
+      if (_overviewScroll.hasClients) _collapse.value = (_overviewScroll.offset / 70).clamp(0.0, 1.0);
+    });
     if (widget.syncOnOpen) {
       // İlk kare çizildikten sonra (Navigator hazır olunca) ekranı aç ve senkronu başlat.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -168,6 +180,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _projects.dispose();
     _cv.dispose();
     _ai.dispose();
+    _overviewScroll.dispose();
+    _collapse.dispose();
+    _pull.dispose();
     super.dispose();
   }
 
@@ -187,7 +202,31 @@ class _HomeScreenState extends State<HomeScreen> {
         extendBody: true,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          title: BrandWordmark(style: Theme.of(context).appBarTheme.titleTextStyle),
+          title: Row(children: [
+            Flexible(child: BrandWordmark(style: Theme.of(context).appBarTheme.titleTextStyle)),
+            // Genel Bakış'ta aşağı kaydırınca selamlama küçülüp buraya yerleşir.
+            if (_tab == 0)
+              Flexible(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _collapse,
+                  builder: (context, k, _) => Opacity(
+                    opacity: k,
+                    child: Transform.translate(
+                      offset: Offset(0, 6 * (1 - k)),
+                      child: Text(
+                        '  · Merhaba, ${widget.session.login}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
           actions: [
             if (widget.auth != null)
               IconButton(
@@ -246,15 +285,30 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _overviewTab(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
+    // Aşağı çekerek yenileme: dönen halka yok; nabız çizgisi gerilir, bırakınca akar (_PullPulse).
+    return RefreshIndicator.noSpinner(
+      onRefresh: _refresh,
+      onStatusChange: (s) => _pull.value = s,
+      child: Center(
       child: SingleChildScrollView(
+        controller: _overviewScroll,
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: tabPadding,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Merhaba, ${widget.session.login}', style: theme.textTheme.headlineSmall),
+              _PullPulse(status: _pull),
+              // Kaydırınca küçülür ve solar; üst çubukta küçüğü belirir.
+              ValueListenableBuilder<double>(
+                valueListenable: _collapse,
+                builder: (context, k, child) => Opacity(
+                  opacity: 1 - 0.85 * k,
+                  child: Transform.scale(scale: 1 - 0.2 * k, alignment: Alignment.bottomLeft, child: child),
+                ),
+                child: Text('Merhaba, ${widget.session.login}', style: theme.textTheme.headlineSmall),
+              ),
               const PulseSignature(), // logodaki nabız çizgisi kendini çizer
               if (widget.session.isDemo) ...[
                 const SizedBox(height: 8),
@@ -288,6 +342,41 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+      ),
+    );
+  }
+}
+
+/// Aşağı çekerek yenilemenin göstergesi: çekerken nabız çizgisinin yarısı, yeterince çekince
+/// tamamı görünür; bırakınca nabız akar (yenileme sürdükçe). Bitince kapanır.
+class _PullPulse extends StatelessWidget {
+  const _PullPulse({required this.status});
+  final ValueNotifier<RefreshIndicatorStatus?> status;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return ValueListenableBuilder<RefreshIndicatorStatus?>(
+      valueListenable: status,
+      builder: (context, s, _) {
+        final open = s == RefreshIndicatorStatus.drag ||
+            s == RefreshIndicatorStatus.armed ||
+            s == RefreshIndicatorStatus.snap ||
+            s == RefreshIndicatorStatus.refresh;
+        final Widget child = switch (s) {
+          RefreshIndicatorStatus.snap || RefreshIndicatorStatus.refresh =>
+            PulseLoader(width: 160, height: 24, color: color),
+          RefreshIndicatorStatus.armed => CustomPaint(painter: PulsePainter(color: color)),
+          _ => CustomPaint(painter: PulsePainter(color: color.withValues(alpha: 0.6), to: 0.5)),
+        };
+        return AnimatedContainer(
+          duration: Motion.of(context, 200),
+          curve: Motion.out,
+          height: open ? 32 : 0,
+          alignment: Alignment.center,
+          child: open ? SizedBox(width: 160, height: 24, child: child) : null,
+        );
+      },
     );
   }
 }

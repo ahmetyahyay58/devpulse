@@ -46,7 +46,8 @@ class SyncCard extends StatelessWidget {
     if (job != null && job.isActive) return _running(context, job);
 
     return [
-      if (job == null) const Text('Henüz verin çekilmedi. İlk senkron hesabının büyüklüğüne göre '
+      // Son senkron sorulamadıysa (sunucuya ulaşılamadı) "hiç çekilmedi" denmez; hata aşağıda.
+      if (job == null && c.error == null) const Text('Henüz verin çekilmedi. İlk senkron hesabının büyüklüğüne göre '
           'birkaç saniye ile birkaç dakika arası sürer.'),
       if (job != null && job.status == 'done') ..._done(context, job),
       if (job != null && job.status == 'failed') _failed(context, job),

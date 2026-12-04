@@ -125,6 +125,7 @@ void main() {
     // Hata yalnız senkron kartında (son senkron sorulamadı); Genel Bakış verinin yerine hata koymaz.
     expect(find.text(ApiException.networkMessage), findsOneWidget);
     expect(find.text('Toplam commit'), findsWidgets); // cihazdaki veri ekranda
+    expect(find.textContaining('Henüz verin çekilmedi'), findsNothing); // senkron durumu bilinmiyor
 
     await tester.tap(find.byTooltip('Projeler'));
     await tester.pumpAndSettle();

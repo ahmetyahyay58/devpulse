@@ -3,6 +3,7 @@ import '../ui/aurora.dart';
 import '../ui/capsule_nav.dart';
 import '../ui/motion.dart';
 import '../ui/theme_settings.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -350,8 +351,9 @@ class _HomeScreenState extends State<HomeScreen> {
               OverviewSection(controller: _overview),
               const SizedBox(height: 12),
               Rise(index: 7, child: AiCommentCard(ai: _ai)),
-              const SizedBox(height: 24),
-              HealthCard(api: widget.healthApi), // geliştirme amaçlı; en altta
+              // Sunucu durumu kartı yalnız geliştirmede (debug derleme; testler de debug'da çalışır).
+              // Yayın derlemesinde (APK, web) görünmez.
+              if (kDebugMode) ...[const SizedBox(height: 24), HealthCard(api: widget.healthApi)],
             ],
           ),
         ),

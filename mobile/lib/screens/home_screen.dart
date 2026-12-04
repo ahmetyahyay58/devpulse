@@ -79,7 +79,11 @@ class _HomeScreenState extends State<HomeScreen> {
   late final OverviewController _overview = OverviewController(api: widget.api, onUnauthorized: widget.onLogout)
     ..load();
 
-  late final ProjectsController _projects = ProjectsController(api: widget.api, onUnauthorized: widget.onLogout)
+  late final ProjectsController _projects = ProjectsController(
+    api: widget.api,
+    onUnauthorized: widget.onLogout,
+    owner: widget.session.isDemo ? null : widget.session.login,
+  )
     ..load();
 
   // CV taslağı (düzenlemeler telefonda; docs/cv.md).

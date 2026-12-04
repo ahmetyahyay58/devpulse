@@ -5,10 +5,14 @@ import 'projects_models.dart';
 
 /// Projeler sekmesinin verisini yükler.
 class ProjectsController extends ChangeNotifier {
-  ProjectsController({required this.api, required this.onUnauthorized});
+  ProjectsController({required this.api, required this.onUnauthorized, this.owner});
 
   final ApiClient api;
   final VoidCallback onUnauthorized;
+
+  /// GitHub kullanıcı adı: "GitHub'da aç/düzelt" bağlantıları için. Demo kullanıcıda null
+  /// (sentetik repolar GitHub'da yok).
+  final String? owner;
 
   ProjectsData? data;
   String? error;

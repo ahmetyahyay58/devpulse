@@ -3,18 +3,19 @@ import 'package:devpulse/api/health_api.dart';
 import 'package:devpulse/auth/session_store.dart';
 import 'package:devpulse/overview/charts.dart';
 import 'package:devpulse/screens/home_screen.dart';
+import 'package:devpulse/ui/open_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_backend.dart';
 
-Future<void> _openProjects(WidgetTester tester, FakeBackend backend) async {
+Future<void> _openProjects(WidgetTester tester, FakeBackend backend, {bool demo = false}) async {
   tester.view.physicalSize = const Size(1080, 4000);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
     home: HomeScreen(
-      session: const Session(sessionToken: 'jwt', githubToken: 'gho', userId: 1, login: 'ben'),
+      session: Session(sessionToken: 'jwt', githubToken: demo ? null : 'gho', userId: 1, login: 'ben'),
       api: ApiClient(baseUrl: 'http://test', client: backend.client),
       healthApi: HealthApi(baseUrl: 'http://test', client: backend.client),
       onLogout: () {},
@@ -71,6 +72,39 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Proje sağlığı'), findsOneWidget); // listeye dönüldü
+  });
+
+  testWidgets("eksiğin yanında GitHub'da düzelt: lisans Community sayfası, topic repo sayfası", (tester) async {
+    final opened = <Uri>[];
+    final original = openExternal;
+    openExternal = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    addTearDown(() => openExternal = original);
+
+    await _openProjects(tester, FakeBackend());
+    await tester.tap(find.text('eksikli-repo'));
+    await tester.pumpAndSettle();
+
+    final fix = find.text("GitHub'da düzelt");
+    expect(fix, findsNWidgets(2)); // yalnız eksik olan iki kontrolde (Lisans, Topic)
+    await tester.tap(fix.first);
+    await tester.tap(fix.last);
+    await tester.tap(find.byTooltip("GitHub'da aç"));
+    expect(opened.map((u) => '$u'), [
+      'https://github.com/ben/eksikli-repo/community',
+      'https://github.com/ben/eksikli-repo',
+      'https://github.com/ben/eksikli-repo',
+    ]);
+  });
+
+  testWidgets('demo kullanıcıda GitHub bağlantıları yok (sentetik repolar)', (tester) async {
+    await _openProjects(tester, FakeBackend(), demo: true);
+    await tester.tap(find.text('eksikli-repo'));
+    await tester.pumpAndSettle();
+    expect(find.text("GitHub'da düzelt"), findsNothing);
+    expect(find.byTooltip("GitHub'da aç"), findsNothing);
   });
 
   testWidgets('12 haftada commit yoksa çubuk yerine yazı', (tester) async {

@@ -90,7 +90,7 @@ class _ProjectsViewState extends State<ProjectsView> {
                         gap: 8,
                         children: [
                           for (final (i, p) in scored.indexed)
-                            Rise(index: 1 + (i < 8 ? i : 8), child: _ProjectCard(project: p)),
+                            Rise(index: 1 + (i < 8 ? i : 8), child: _ProjectCard(project: p, owner: controller.owner)),
                         ],
                       ),
                       if (unscored.isNotEmpty) ...[
@@ -100,7 +100,7 @@ class _ProjectsViewState extends State<ProjectsView> {
                           "Fork'lar ve katkı yaptığın başkasına ait repolar; vitrinleri senin elinde değil.",
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
-                        for (final p in unscored) ...[const SizedBox(height: 8), _ProjectCard(project: p)],
+                        for (final p in unscored) ...[const SizedBox(height: 8), _ProjectCard(project: p, owner: controller.owner)],
                       ],
                     ],
                   ],
@@ -169,8 +169,9 @@ class _SummaryCard extends StatelessWidget {
 
 /// Listedeki repo kartı: ad, skor, dil/commit, durum etiketi, skor çubuğu. Dokununca detay.
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.project});
+  const _ProjectCard({required this.project, this.owner});
   final Project project;
+  final String? owner;
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +192,7 @@ class _ProjectCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () =>
-            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProjectDetailScreen(project: p))),
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProjectDetailScreen(project: p, owner: owner))),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
           child: Row(

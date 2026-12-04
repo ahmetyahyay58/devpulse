@@ -32,6 +32,7 @@ class Project {
     this.topics = const [],
     this.weeklyCommits = const [],
     this.suggestion,
+    this.isOwner = true,
   });
 
   final String name;
@@ -48,6 +49,7 @@ class Project {
   final List<String> topics;
   final List<int> weeklyCommits; // son 12 hafta, eskiden yeniye
   final String? suggestion; // "Şu eksikleri kapatırsan skor N puan artar: ..."
+  final bool isOwner; // false: başkasının reposuna katkı
 
   /// Durum etiketinin Türkçesi.
   String get stateLabel => switch (state) {
@@ -73,7 +75,19 @@ class Project {
     topics: [for (final t in j['topics'] as List? ?? const []) t as String],
     weeklyCommits: [for (final n in j['weekly_commits'] as List? ?? const []) n as int],
     suggestion: j['suggestion'] as String?,
+    isOwner: j['is_owner'] as bool? ?? true,
   );
+}
+
+/// Repoyu (ya da bir eksiği kapatacak sayfayı) GitHub'da açan adres. Repo adı sahibi olmadan
+/// saklanır; adres yalnız kendi repolarında (sahip = giriş yapan kullanıcı) kurulabilir.
+/// README ve lisans eksiği herkese açık repoda "Community Standards" sayfasına gider (orada
+/// "Ekle" düğmeleri var); açıklama ve topic repo ana sayfasındaki "About" bölümünden düzenlenir.
+String? githubUrl(String owner, Project p, [String? checkKey]) {
+  if (!p.isOwner) return null;
+  final home = 'https://github.com/$owner/${Uri.encodeComponent(p.name)}';
+  final community = !p.isPrivate && const {'readme', 'readme_content', 'license'}.contains(checkKey);
+  return community ? '$home/community' : home;
 }
 
 class ProjectsData {

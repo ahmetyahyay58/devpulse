@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ui/motion.dart';
+import '../ui/open_link.dart';
 
 import '../ui/theme_settings.dart';
 
@@ -10,9 +11,10 @@ import 'projects_models.dart';
 /// Tek bir projenin ayrıntısı: sağlık halkası, öneri cümlesi, kontroller, topic'ler ve
 /// son 12 hafta commit çubukları. Veri listeden gelir; yeni istek atılmaz.
 class ProjectDetailScreen extends StatelessWidget {
-  const ProjectDetailScreen({super.key, required this.project, this.today});
+  const ProjectDetailScreen({super.key, required this.project, this.owner, this.today});
 
   final Project project;
+  final String? owner; // GitHub kullanıcı adı; null (demo) ise GitHub bağlantıları gösterilmez
   final DateTime? today; // testlerde sabit tarih; yoksa bugün
 
   @override
@@ -28,7 +30,17 @@ class ProjectDetailScreen extends StatelessWidget {
     ].join(' · ');
 
     return Scaffold(
-      appBar: AppBar(title: Text(p.name)),
+      appBar: AppBar(
+        title: Text(p.name),
+        actions: [
+          if (owner != null && githubUrl(owner!, p) != null)
+            IconButton(
+              tooltip: "GitHub'da aç",
+              icon: const Icon(Icons.open_in_new),
+              onPressed: () => openLink(context, githubUrl(owner!, p)!),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -48,7 +60,7 @@ class ProjectDetailScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  if (p.scored) _HealthCard(project: p) else _NotScoredCard(project: p),
+                  if (p.scored) _HealthCard(project: p, owner: owner) else _NotScoredCard(project: p),
                   if (p.topics.isNotEmpty) ...[const SizedBox(height: 12), _TopicsCard(topics: p.topics)],
                   if (p.weeklyCommits.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -96,8 +108,9 @@ class StateChip extends StatelessWidget {
 }
 
 class _HealthCard extends StatelessWidget {
-  const _HealthCard({required this.project});
+  const _HealthCard({required this.project, this.owner});
   final Project project;
+  final String? owner;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +148,13 @@ class _HealthCard extends StatelessWidget {
             for (final (i, c) in p.checks.indexed)
               Rise(
                 index: i,
-                child: CheckRow(check: c),
+                child: CheckRow(
+                  check: c,
+                  // Eksik varsa: kapatılacağı GitHub sayfasına götüren düğme (demo kullanıcıda yok).
+                  onFix: owner == null || c.status != 'missing'
+                      ? null
+                      : () => openLink(context, githubUrl(owner!, p, c.key)!),
+                ),
               ),
             const SizedBox(height: 4),
             Text(
@@ -239,8 +258,9 @@ class _WeeklyCard extends StatelessWidget {
 
 /// Kontrol satırı: ikon + "Ad: var/eksik" + eksikse öneri.
 class CheckRow extends StatelessWidget {
-  const CheckRow({super.key, required this.check});
+  const CheckRow({super.key, required this.check, this.onFix});
   final ProjectCheck check;
+  final VoidCallback? onFix; // "GitHub'da düzelt"; null ise düğme yok
 
   @override
   Widget build(BuildContext context) {
@@ -267,6 +287,19 @@ class CheckRow extends StatelessWidget {
                   Text(
                     check.hint!,
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                if (onFix != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: onFix,
+                      icon: const Icon(Icons.open_in_new, size: 16),
+                      label: const Text("GitHub'da düzelt"),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
                   ),
               ],
             ),

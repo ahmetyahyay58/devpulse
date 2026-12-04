@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
+from app.health_history import record_health
 from app.models import Commit, ContributionDay, PullRequest, Repo, ReviewYear, SyncJob, User
 from app.sync.github_client import GitHubError
 from app.sync.source import CalendarDay, CollaborationData, GitHubSource, Profile, RepoData
@@ -238,6 +239,8 @@ def execute_sync(job_id: int, source: GitHubSource, profile: Profile, full: bool
             job.finished_at = _now()
             db.get(User, user_id).last_synced_at = job.finished_at
             db.get(User, user_id).last_active_at = job.finished_at
+            # Eksiklik takibinin geçmişi: değişen proje sağlığı kaydedilir (docs/metrikler.md "Gelişim").
+            record_health(db, user_id, job.finished_at)
             db.commit()
         except Exception as exc:
             # rollback yalnız son commit'ten sonrasını geri alır; phase hatanın çıktığı

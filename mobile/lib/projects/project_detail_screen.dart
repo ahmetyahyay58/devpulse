@@ -61,6 +61,7 @@ class ProjectDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   if (p.scored) _HealthCard(project: p, owner: owner) else _NotScoredCard(project: p),
+                  if (p.trend != null) ...[const SizedBox(height: 12), _TrendCard(trend: p.trend!)],
                   if (p.topics.isNotEmpty) ...[const SizedBox(height: 12), _TopicsCard(topics: p.topics)],
                   if (p.weeklyCommits.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -187,6 +188,63 @@ class _NotScoredCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Gelişim: ilk kayıttan bugüne skor çizgisi, kapatılan ve yeni eksikler.
+class _TrendCard extends StatelessWidget {
+  const _TrendCard({required this.trend});
+  final HealthTrend trend;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    String dm((DateTime, int) p) => '${p.$1.day.toString().padLeft(2, '0')}.${p.$1.month.toString().padLeft(2, '0')}';
+    final pts = trend.points;
+    Widget line(IconData icon, Color color, String text) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Gelişim', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(trend.summary),
+            if (pts.length >= 2) ...[
+              const SizedBox(height: 12),
+              Sparkline(values: [for (final p in pts) p.$2], height: 40),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('${dm(pts.first)} · ${pts.first.$2}', style: muted),
+                  Text('${dm(pts.last)} · ${pts.last.$2}', style: muted),
+                ],
+              ),
+            ],
+            if (trend.closed.isNotEmpty)
+              line(Icons.check_circle, successColor(context), 'Kapatılan: ${trend.closed.join(', ')}'),
+            if (trend.opened.isNotEmpty)
+              line(Icons.cancel, const Color(0xFFEC835A), 'Yeni eksik: ${trend.opened.join(', ')}'),
+            const SizedBox(height: 8),
+            Text('Her senkronda değişen durum kaydedilir; iki senkron arasındaki değişiklik görünmez.', style: muted),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _TopicsCard extends StatelessWidget {

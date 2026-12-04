@@ -12,8 +12,9 @@ from sqlalchemy import func, select
 
 from app.auth import current_user
 from app.db import SessionLocal
-from app.metrics.projects import WEEKS, ProjectsOut, RepoFacts, build_projects
-from app.models import Commit, Repo, User
+from app.health_history import repo_facts
+from app.metrics.projects import WEEKS, HealthRecord, ProjectsOut, build_projects, health_trend
+from app.models import Commit, Repo, RepoHealthHistory, User
 from app.metrics.clusters import ClustersOut, build_clusters
 
 router = APIRouter(prefix="/projects", tags=["projeler"])
@@ -64,14 +65,18 @@ def load_projects(user: User) -> ProjectsOut:
             .where(Repo.user_id == user.id, Commit.authored_at >= since)
         ):
             recent[repo_id].append(authored_at)
-        facts = [
-            RepoFacts(
-                name=r.name, is_owner=r.is_owner, is_fork=r.is_fork, is_private=r.is_private,
-                primary_language=r.primary_language, description=r.description,
-                has_readme=r.has_readme, license_spdx=r.license_spdx, topics=list(r.topics or []),
-                pushed_at=r.pushed_at, commit_count=count, readme_bytes=r.readme_bytes,
-                is_archived=r.is_archived, weekly_commits=weekly_counts(recent[r.id], tz, today),
-            )
-            for r, count in rows
-        ]
-    return build_projects(facts, now)
+        facts = [repo_facts(r, count, weekly_counts(recent[r.id], tz, today)) for r, count in rows]
+        history: dict[int, list[HealthRecord]] = defaultdict(list)
+        for h in db.scalars(
+            select(RepoHealthHistory)
+            .join(Repo, Repo.id == RepoHealthHistory.repo_id)
+            .where(Repo.user_id == user.id)
+        ):
+            history[h.repo_id].append(HealthRecord(h.recorded_at, h.score, list(h.missing)))
+        # Puanlananlar kendi repolarıdır; adları kullanıcı içinde tekildir.
+        owned_ids = {r.name: r.id for r, _ in rows if r.is_owner}
+    out = build_projects(facts, now)
+    for p in out.projects:
+        if p.score is not None and p.name in owned_ids:
+            p.trend = health_trend(history[owned_ids[p.name]], tz)
+    return out

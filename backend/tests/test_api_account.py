@@ -9,7 +9,8 @@ from app import github_oauth
 from app.config import settings
 from app.models import SyncJob
 
-TABLES = ["users", "repos", "commits", "sync_jobs", "contribution_days", "pull_requests", "review_years"]
+TABLES = ["users", "repos", "commits", "sync_jobs", "contribution_days", "pull_requests", "review_years",
+          "repo_health_history"]
 
 
 def _rows_of(db, user_id: int) -> dict[str, int]:
@@ -22,6 +23,8 @@ def _rows_of(db, user_id: int) -> dict[str, int]:
         "contribution_days": "SELECT count(*) FROM contribution_days WHERE user_id = :u",
         "pull_requests": "SELECT count(*) FROM pull_requests WHERE user_id = :u",
         "review_years": "SELECT count(*) FROM review_years WHERE user_id = :u",
+        "repo_health_history": "SELECT count(*) FROM repo_health_history h JOIN repos r ON r.id = h.repo_id "
+                               "WHERE r.user_id = :u",
     }
     return {t: db.scalar(text(q[t]), {"u": user_id}) for t in TABLES}
 
@@ -65,7 +68,8 @@ def test_export_has_every_stored_column(api, db, demo_auth):
     body = api.get("/me/export", headers=demo_auth).json()
     sections = {"users": [body["user"]], "repos": body["repos"], "commits": body["commits"],
                 "contribution_days": body["contribution_days"], "sync_jobs": body["sync_jobs"],
-                "pull_requests": body["pull_requests"], "review_years": body["review_years"]}
+                "pull_requests": body["pull_requests"], "review_years": body["review_years"],
+                "repo_health_history": body["repo_health_history"]}
     for table, rows in sections.items():
         db_columns = set(db.scalars(text(
             "SELECT column_name FROM information_schema.columns WHERE table_name = :t"), {"t": table}))
@@ -84,7 +88,8 @@ def test_delete_removes_everything_of_user_only(api, db, demo_auth, login_as):
     # Numarası 2 olmayabilir: ON CONFLICT'li upsert'ler de sequence değeri harcar.
     other_id = db.scalar(text("SELECT id FROM users WHERE github_login = 'baskasi'"))
     assert _rows_of(db, 1) == {"users": 1, "repos": 2, "commits": 6, "sync_jobs": 1, "contribution_days": 7,
-                               "pull_requests": 4, "review_years": 2}
+                               "pull_requests": 4, "review_years": 2,
+                               "repo_health_history": 2}  # iki puanlanan repo, ilk kayıt
 
     resp = api.request("DELETE", "/me", headers=demo_auth)
     assert resp.status_code == 200

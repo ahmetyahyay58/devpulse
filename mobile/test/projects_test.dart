@@ -107,6 +107,25 @@ void main() {
     expect(find.byTooltip("GitHub'da aç"), findsNothing);
   });
 
+  testWidgets('Gelişim: ilk kayıtla kıyas, skor çizgisi, kapatılan ve yeni eksikler', (tester) async {
+    await _openProjects(tester, FakeBackend());
+    await tester.tap(find.text('eksikli-repo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gelişim'), findsOneWidget);
+    expect(find.text('İlk kayıt (13.11.2026): skor 30. Şimdi: 60.'), findsOneWidget);
+    expect(tester.widget<Sparkline>(find.byType(Sparkline)).values, [30, 60]);
+    expect(find.text('13.11 · 30'), findsOneWidget);
+    expect(find.text('20.11 · 60'), findsOneWidget);
+    expect(find.text('Kapatılan: README'), findsOneWidget);
+    expect(find.text('Yeni eksik: Açıklama'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('iyi-repo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gelişim'), findsNothing); // geçmiş kaydı yok: kart yok
+  });
+
   testWidgets('12 haftada commit yoksa çubuk yerine yazı', (tester) async {
     await _openProjects(tester, FakeBackend());
     await tester.tap(find.text('iyi-repo'));

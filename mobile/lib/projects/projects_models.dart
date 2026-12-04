@@ -16,6 +16,25 @@ class ProjectCheck {
   );
 }
 
+/// Proje sağlığının gelişimi: ilk kayıttan bugüne (docs/metrikler.md "Gelişim").
+class HealthTrend {
+  const HealthTrend({required this.points, required this.closed, required this.opened, required this.summary});
+  final List<(DateTime, int)> points; // (yerel gün, skor), eskiden yeniye
+  final List<String> closed; // kapatılan eksikler
+  final List<String> opened; // yeni eksikler
+  final String summary;
+
+  factory HealthTrend.fromJson(Map<String, dynamic> j) => HealthTrend(
+    points: [
+      for (final p in j['points'] as List)
+        (DateTime.parse((p as Map)['day'] as String), (p['score'] as num).toInt()),
+    ],
+    closed: [for (final c in j['closed'] as List) c as String],
+    opened: [for (final c in j['opened'] as List) c as String],
+    summary: j['summary'] as String,
+  );
+}
+
 class Project {
   const Project({
     required this.name,
@@ -33,6 +52,7 @@ class Project {
     this.weeklyCommits = const [],
     this.suggestion,
     this.isOwner = true,
+    this.trend,
   });
 
   final String name;
@@ -50,6 +70,7 @@ class Project {
   final List<int> weeklyCommits; // son 12 hafta, eskiden yeniye
   final String? suggestion; // "Şu eksikleri kapatırsan skor N puan artar: ..."
   final bool isOwner; // false: başkasının reposuna katkı
+  final HealthTrend? trend; // yalnız puanlanan ve geçmiş kaydı olan repoda
 
   /// Durum etiketinin Türkçesi.
   String get stateLabel => switch (state) {
@@ -76,6 +97,7 @@ class Project {
     weeklyCommits: [for (final n in j['weekly_commits'] as List? ?? const []) n as int],
     suggestion: j['suggestion'] as String?,
     isOwner: j['is_owner'] as bool? ?? true,
+    trend: j['trend'] == null ? null : HealthTrend.fromJson(j['trend'] as Map<String, dynamic>),
   );
 }
 

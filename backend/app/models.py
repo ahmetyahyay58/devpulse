@@ -149,6 +149,21 @@ class Commit(Base):
     repo: Mapped[Repo] = relationship(back_populates="commits")
 
 
+class RepoHealthHistory(Base):
+    """Proje sağlığı geçmişi (eksiklik takibinin zaman boyutu; docs/metrikler.md "Gelişim").
+
+    Senkron sonunda puanlanan repo için yazılır, yalnız skor ya da eksik listesi bir öncekinden
+    farklıysa. Repo silinince (hesap silme, 90 gün kuralı) CASCADE ile gider.
+    """
+    __tablename__ = "repo_health_history"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    repo_id: Mapped[int] = mapped_column(ForeignKey("repos.id", ondelete="CASCADE"), index=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # senkronun bitişi, UTC
+    score: Mapped[int] = mapped_column(Integer)
+    missing: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list)  # eksik kontrol anahtarları
+
+
 class SyncJob(Base):
     __tablename__ = "sync_jobs"
     __table_args__ = (

@@ -1,6 +1,6 @@
 # DevPulse Aydınlatma Metni
 
-Son güncelleme: 17 Kasım 2026 · Taslak
+Son güncelleme: 4 Aralık 2026 · Taslak
 
 Bu metin, Harran Üniversitesi Bilgisayar Mühendisliği bitirme projesi olarak geliştirilen DevPulse uygulamasının hangi verileri neden işlediğini açıklar. Bir öğrenci projesi için hazırlanmış taslaktır; hukuki danışmanlık niteliği taşımaz.
 
@@ -20,6 +20,7 @@ Yalnızca "read:user" (profilini okuma). Uygulama özel repolarına ve koduna er
 - Katkı takvimi: gün başına toplam katkı sayısı.
 - Pull request'lerin: açtığın her PR'ın açılış, merge ve kapanış zamanı, durumu (açık / merge edildi / kapatıldı) ve kendi repona mı açıldığı. PR başlığı, repo adı ve karşı tarafın kullanıcı adı saklanmaz.
 - Kod incelemeleri: yıl başına GitHub'ın saydığı inceleme sayısı (yalnız sayı).
+- Proje sağlığı geçmişi: kendi repoların için senkron zamanı, sağlık skoru ve eksik kontrollerin adları (ör. "license"); yalnız bir önceki kayıttan farklıysa yazılır. Proje detayındaki "Gelişim" bölümü bundan hesaplanır.
 - Senkron kayıtları: ne zaman yapıldığı, kaç istek sürdüğü, varsa hata mesajı.
 
 ## Saklanmayan veriler

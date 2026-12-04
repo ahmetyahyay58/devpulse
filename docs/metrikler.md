@@ -396,6 +396,15 @@ nasıl kullanılacağını ve hangi lisansla paylaşıldığını anlayabiliyor 
   ya da `docs/README.md` bulunmaz).
 - Skora girmeyen bilgi: son push'tan bu yana geçen gün, durum etiketi ve kullanıcının o
   repodaki commit sayısı.
+- **Gelişim (eksiklik takibinin zaman boyutu):** Her başarılı senkronun sonunda puanlanan her
+  repo için skor ve eksik kontrollerin anahtarları kaydedilir (`repo_health_history`). Yalnız
+  skor ya da eksik listesi bir önceki kayıttan farklıysa yeni satır yazılır; değişmeyen senkron
+  kayıt eklemez. Proje detayında ilk kayıt bugünle kıyaslanır: "İlk kayıt (12.11.2026): skor 60.
+  Şimdi: 80." ve ilk kayıtta eksik olup şimdi geçen kontroller "Kapatılan", ilk kayıtta geçip şimdi
+  eksik olanlar "Yeni eksik" olarak listelenir. Skor çizgisi son 20 kayıttır. Tek kayıt varsa
+  geçmiş yok denir (uydurulmaz). Kayıtlar yalnız DevPulse'un gördüğü senkronlardır: iki senkron
+  arasında GitHub'da açılıp kapanan bir eksik görünmez. Demo kullanıcının verisi her demo
+  girişinde yeniden kurulduğu için demoda geçmiş tek kayıttır.
 
 ### Veri kapsamı (Profil)
 Analizlerin hangi veriye dayandığını söyler; yeni metrik değildir, saklanan veriden sayılır

@@ -34,3 +34,33 @@ def test_user_without_repos(api, login_as):
     body = api.get("/projects", headers=login_as("U_bos", "bos")).json()
     assert body["projects"] == []
     assert body["summary"]["average_score"] is None
+
+
+def test_health_history_recorded_on_sync_only_when_changed(api, db, demo_auth):
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import func, select
+
+    from app.health_history import record_health
+    from app.models import Repo, RepoHealthHistory
+
+    api.post("/sync", json={}, headers=demo_auth)
+    count = lambda: db.scalar(select(func.count()).select_from(RepoHealthHistory))  # noqa: E731
+    assert count() == 2  # iki puanlanan repo, birer ilk kayıt
+
+    body = api.get("/projects", headers=demo_auth).json()
+    by_name = {p["name"]: p for p in body["projects"]}
+    assert by_name["notlar"]["trend"]["summary"].startswith("Geçmiş henüz yok: ilk kayıt ")
+    assert len(by_name["notlar"]["trend"]["points"]) == 1
+
+    later = datetime.now(timezone.utc) + timedelta(days=3)
+    assert record_health(db, 1, later) == 0  # değişiklik yok: satır eklenmez
+    notlar = db.scalar(select(Repo).where(Repo.name == "notlar"))
+    notlar.description = "Kısa notlar uygulaması"  # GitHub'da açıklama eklendi gibi
+    assert record_health(db, 1, later) == 1  # yalnız değişen repo
+    db.commit()
+
+    trend = {p["name"]: p for p in api.get("/projects", headers=demo_auth).json()["projects"]}["notlar"]["trend"]
+    assert trend["closed"] == ["Açıklama"] and trend["opened"] == []
+    assert [p["score"] for p in trend["points"]] == [0, 20]
+    assert trend["summary"].endswith("skor 0. Şimdi: 20.")

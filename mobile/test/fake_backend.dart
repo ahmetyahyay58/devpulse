@@ -184,12 +184,13 @@ class FakeBackend {
 
   static Map<String, dynamic> project(String name, int? score, List<Map<String, dynamic>> checks,
           {bool owner = true, String? reason, String state = 'aktif', List<String> topics = const [],
-          List<int>? weekly, String? suggestion}) =>
+          List<int>? weekly, String? suggestion, Map<String, dynamic>? trend}) =>
       {
         'name': name, 'language': 'Python', 'is_private': false, 'is_fork': false, 'is_owner': owner,
         'scored': reason == null, 'not_scored_reason': reason, 'score': score, 'checks': checks,
         'days_since_push': 3, 'commit_count': 4, 'state': state, 'topics': topics,
         'weekly_commits': weekly ?? [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 1], 'suggestion': suggestion,
+        'trend': trend,
       };
 
   Map<String, dynamic> projects = {
@@ -201,7 +202,15 @@ class FakeBackend {
     },
     'projects': [
       project('eksikli-repo', 60, topics: ['flutter', 'dart'],
-          suggestion: 'Şu eksikleri kapatırsan skor 40 puan artar: Lisans, Topic.', [
+          suggestion: 'Şu eksikleri kapatırsan skor 40 puan artar: Lisans, Topic.',
+          trend: {
+            'points': [
+              {'day': '2026-11-13', 'score': 30},
+              {'day': '2026-11-20', 'score': 60},
+            ],
+            'closed': ['README'], 'opened': ['Açıklama'],
+            'summary': 'İlk kayıt (13.11.2026): skor 30. Şimdi: 60.',
+          }, [
         check('readme', 'README', 'ok'), check('description', 'Açıklama', 'ok'),
         check('license', 'Lisans', 'missing', 'LICENSE dosyası ekle.'),
         check('topics', 'Topic', 'missing', 'Topic ekle.'),

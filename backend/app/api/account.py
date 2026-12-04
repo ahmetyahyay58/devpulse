@@ -17,7 +17,9 @@ from sqlalchemy import delete, func, select
 from app import github_oauth, retention
 from app.auth import current_user
 from app.db import SessionLocal
-from app.models import Commit, ContributionDay, PullRequest, Repo, ReviewYear, SyncJob, User
+from app.models import (
+    Commit, ContributionDay, PullRequest, Repo, RepoHealthHistory, ReviewYear, SyncJob, User,
+)
 from app.sync.runner import STALE_AFTER
 
 router = APIRouter(tags=["hesap"])
@@ -123,6 +125,11 @@ def export_me(user: User = Depends(current_user)) -> JSONResponse:
             "sync_jobs": _rows(db, SyncJob, SyncJob.user_id == user.id, [SyncJob.id]),
             "pull_requests": _rows(db, PullRequest, PullRequest.user_id == user.id, [PullRequest.created_at]),
             "review_years": _rows(db, ReviewYear, ReviewYear.user_id == user.id, [ReviewYear.year]),
+            "repo_health_history": _rows(
+                db, RepoHealthHistory,
+                RepoHealthHistory.repo_id.in_(select(Repo.id).where(Repo.user_id == user.id)),
+                [RepoHealthHistory.repo_id, RepoHealthHistory.recorded_at],
+            ),
         }
     filename = f"devpulse-verilerim-{datetime.now(timezone.utc):%Y-%m-%d}.json"
     return JSONResponse(

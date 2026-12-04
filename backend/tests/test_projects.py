@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from app.api.projects import weekly_counts
-from app.metrics.projects import RepoFacts, build_projects, project_health
+from app.metrics.projects import HISTORY_POINTS, HealthRecord, RepoFacts, build_projects, health_trend, project_health
 
 NOW = datetime(2026, 11, 12, 12, tzinfo=timezone.utc)
 
@@ -140,3 +140,50 @@ def test_weekly_counts_local_monday_weeks():
     ], tz, today)
     assert len(counts) == 12
     assert counts[-1] == 1 and counts[-2] == 1 and counts[0] == 1 and sum(counts) == 3
+
+
+# --- Gelişim (proje sağlığı geçmişi) ---------------------------------------------------------
+
+IST = ZoneInfo("Europe/Istanbul")
+
+
+def _rec(day: int, score: int, missing: list[str]) -> HealthRecord:
+    return HealthRecord(datetime(2026, 11, day, 21, 30, tzinfo=timezone.utc), score, missing)
+
+
+def test_trend_none_without_records():
+    assert health_trend([], IST) is None
+
+
+def test_trend_single_record_says_no_history_yet():
+    t = health_trend([_rec(12, 60, ["license", "topics"])], IST)
+    # 21:30 UTC İstanbul'da ertesi gün: tarih yerel.
+    assert t.summary == "Geçmiş henüz yok: ilk kayıt 13.11.2026. Eksiklerin değiştikçe gelişim burada görünür."
+    assert [(p.day.isoformat(), p.score) for p in t.points] == [("2026-11-13", 60)]
+    assert t.closed == [] and t.opened == []
+
+
+def test_trend_compares_first_and_last_record():
+    t = health_trend(
+        # sıra karışık gelse de zamana göre dizilir
+        [_rec(20, 85, ["topics", "description"]), _rec(12, 60, ["readme", "license", "topics"]),
+         _rec(15, 80, ["topics"])],
+        IST,
+    )
+    assert t.summary == "İlk kayıt (13.11.2026): skor 60. Şimdi: 85."
+    assert t.closed == ["README", "Lisans"]  # CHECKS sırasıyla
+    assert t.opened == ["Açıklama"]
+    assert [p.score for p in t.points] == [60, 80, 85]
+
+
+def test_trend_unchanged():
+    t = health_trend([_rec(12, 80, ["topics"]), _rec(15, 80, ["topics"])], IST)
+    assert t.summary == "İlk kayıttan (13.11.2026) bu yana değişiklik yok; skor 80."
+
+
+def test_trend_points_capped_but_first_record_kept_for_comparison():
+    recs = [_rec(1 + i, 10 + i, []) for i in range(HISTORY_POINTS + 5)]
+    t = health_trend(recs, IST)
+    assert len(t.points) == HISTORY_POINTS
+    assert t.points[-1].score == 10 + HISTORY_POINTS + 4
+    assert "skor 10." in t.summary  # kıyas yine ilk kayıtla

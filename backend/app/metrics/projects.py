@@ -4,7 +4,8 @@ Tanım: docs/metrikler.md "Proje sağlığı". Skor vitrin/belgelendirme eksiksi
 kod kalitesini ölçmez. Kural tabanlıdır.
 """
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from typing import Literal
 
 from pydantic import BaseModel
@@ -15,6 +16,7 @@ RepoState = Literal["aktif", "durgun", "arsiv"]
 README_MIN_BYTES = 300  # bundan kısa README "içerik" kontrolünü geçmez (sezgisel)
 ACTIVE_DAYS = 90  # son push bu kadar gün içindeyse "Aktif"
 WEEKS = 12  # proje detayındaki haftalık commit çubukları
+HISTORY_POINTS = 20  # gelişim çizgisindeki en çok kayıt
 
 # (anahtar, etiket, ağırlık, eksikse öneri) — ağırlıklar sezgisel, toplam 100
 CHECKS = [
@@ -67,6 +69,54 @@ class CheckOut(BaseModel):
     hint: str | None  # yalnızca eksikse
 
 
+class TrendPoint(BaseModel):
+    day: date  # kaydın yerel tarihi
+    score: int
+
+
+class TrendOut(BaseModel):
+    """Eksiklik takibinin zaman boyutu: ilk kayıttan bugüne (docs/metrikler.md "Gelişim")."""
+    points: list[TrendPoint]  # eskiden yeniye, en çok HISTORY_POINTS
+    closed: list[str]  # ilk kayıtta eksikti, şimdi geçiyor (etiketler)
+    opened: list[str]  # ilk kayıtta geçiyordu, şimdi eksik
+    summary: str
+
+
+@dataclass(frozen=True)
+class HealthRecord:
+    """repo_health_history satırının saf karşılığı."""
+    recorded_at: datetime
+    score: int
+    missing: list[str]  # eksik kontrol anahtarları
+
+
+def health_trend(records: list[HealthRecord], tz: ZoneInfo) -> TrendOut | None:
+    """İlk kayıt ile son kayıt (son senkron = ekrandaki durum) kıyaslanır. Kayıt yoksa None."""
+    if not records:
+        return None
+    records = sorted(records, key=lambda r: r.recorded_at)
+    first, last = records[0], records[-1]
+    labels = [(key, label) for key, label, *_ in CHECKS]
+    closed = [label for key, label in labels if key in first.missing and key not in last.missing]
+    opened = [label for key, label in labels if key not in first.missing and key in last.missing]
+    d = first.recorded_at.astimezone(tz).strftime("%d.%m.%Y")
+    if len(records) == 1:
+        summary = f"Geçmiş henüz yok: ilk kayıt {d}. Eksiklerin değiştikçe gelişim burada görünür."
+    elif first.score == last.score and not closed and not opened:
+        summary = f"İlk kayıttan ({d}) bu yana değişiklik yok; skor {last.score}."
+    else:
+        summary = f"İlk kayıt ({d}): skor {first.score}. Şimdi: {last.score}."
+    return TrendOut(
+        points=[
+            TrendPoint(day=r.recorded_at.astimezone(tz).date(), score=r.score)
+            for r in records[-HISTORY_POINTS:]
+        ],
+        closed=closed,
+        opened=opened,
+        summary=summary,
+    )
+
+
 class ProjectOut(BaseModel):
     name: str
     language: str | None
@@ -83,6 +133,7 @@ class ProjectOut(BaseModel):
     topics: list[str]
     weekly_commits: list[int]  # son 12 hafta, eskiden yeniye
     suggestion: str | None  # yalnızca puanlanan ve eksiği olan repoda
+    trend: TrendOut | None = None  # yalnız puanlanan ve geçmiş kaydı olan repoda
 
 
 class ProjectsSummary(BaseModel):

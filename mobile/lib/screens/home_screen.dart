@@ -13,6 +13,8 @@ import '../ai/ai_controller.dart';
 import '../ai/ai_features.dart';
 import '../ai/ai_widgets.dart';
 import '../api/api_client.dart';
+import '../api/data_cache.dart';
+import '../ui/stale_note.dart';
 import '../api/health_api.dart';
 import '../api/sync_api.dart';
 import '../auth/auth_service.dart';
@@ -45,7 +47,16 @@ class HomeScreen extends StatefulWidget {
     this.pollInterval = const Duration(milliseconds: 1500),
     this.syncOnOpen = false,
     this.syncStepDuration = const Duration(milliseconds: 800),
+    this.cache,
+    this.serverReady,
   });
+
+  /// Son Genel Bakış ve Projeler verisinin cihazdaki kopyası (null: tutulmaz, ör. testler).
+  final DataCache? cache;
+
+  /// Verilirse sunucudan veri istemek için bu beklenir (uyuyan sunucu uyanırken ekran cihazdaki
+  /// kopyayla açılır). null: sunucu hazır, hemen istenir.
+  final Future<void>? serverReady;
 
   /// true: girişten hemen sonra; senkron başlar ve senkron ekranı açılır.
   final bool syncOnOpen;
@@ -76,23 +87,21 @@ class _HomeScreenState extends State<HomeScreen> {
     pollInterval: widget.pollInterval,
   );
 
-  late final OverviewController _overview = OverviewController(api: widget.api, onUnauthorized: widget.onLogout)
-    ..load();
+  late final OverviewController _overview =
+      OverviewController(api: widget.api, onUnauthorized: widget.onLogout, cache: widget.cache);
 
   late final ProjectsController _projects = ProjectsController(
     api: widget.api,
     onUnauthorized: widget.onLogout,
     owner: widget.session.isDemo ? null : widget.session.login,
-  )
-    ..load();
+    cache: widget.cache,
+  );
 
   // CV taslağı (düzenlemeler telefonda; docs/cv.md).
-  late final CvController _cv = CvController(api: widget.api, onUnauthorized: widget.onLogout)..load();
+  late final CvController _cv = CvController(api: widget.api, onUnauthorized: widget.onLogout);
 
   // AI katmanı: onay durumu ve hazır sorular (yüklenemezse AI kartı görünmez).
-  late final AiController _ai = AiController(api: widget.api)
-    ..load()
-    ..loadPrefs();
+  late final AiController _ai = AiController(api: widget.api)..loadPrefs();
 
   bool _wasRunning = false;
   String? _avatarUrl; // GitHub profil fotoğrafı (GET /me); yoksa simge gösterilir
@@ -127,7 +136,17 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _loadAvatar();
+    // Cihazdaki son kopya hemen görünür; sunucudan gelen veri üzerine yazar.
+    _overview.loadCached();
+    _projects.loadCached();
+    final ready = widget.serverReady;
+    if (ready == null) {
+      _loadFromServer();
+    } else {
+      ready.whenComplete(() {
+        if (mounted) _loadFromServer();
+      });
+    }
     _sync.addListener(_reloadWhenSyncFinishes);
     _overviewScroll.addListener(() {
       if (_overviewScroll.hasClients) _collapse.value = (_overviewScroll.offset / 70).clamp(0.0, 1.0);
@@ -139,9 +158,17 @@ class _HomeScreenState extends State<HomeScreen> {
         _openSyncScreen();
         _sync.loadAndStart();
       });
-    } else {
-      _loadSync();
     }
+  }
+
+  /// Sunucudan ilk yükleme (sunucu hazır olunca).
+  void _loadFromServer() {
+    _overview.load();
+    _projects.load();
+    _cv.load();
+    _ai.load();
+    _loadAvatar();
+    if (!widget.syncOnOpen) _loadSync();
   }
 
   /// Son senkronu sorar. Hiç senkron yapılmamışsa (ilk giriş) senkronu kendiliğinden
@@ -342,6 +369,15 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 24),
               Text('Genel Bakış', style: theme.textTheme.titleLarge),
               const SizedBox(height: 12),
+              ListenableBuilder(
+                listenable: _overview,
+                builder: (context, _) => StaleNote(
+                  since: _overview.staleSince,
+                  state: _overview.loading
+                      ? StaleState.refreshing
+                      : (_overview.offline ? StaleState.offline : StaleState.waking),
+                ),
+              ),
               // "Bu hafta": Genel Bakış verisiyle birlikte yüklenir.
               ListenableBuilder(
                 listenable: _overview,

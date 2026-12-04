@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../ui/responsive.dart';
 import '../ui/motion.dart';
+import '../ui/stale_note.dart';
 
 import '../ai/ai_features.dart';
 import '../overview/charts.dart';
@@ -78,6 +79,12 @@ class _ProjectsViewState extends State<ProjectsView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    StaleNote(
+                      since: controller.staleSince,
+                      state: controller.loading
+                          ? StaleState.refreshing
+                          : (controller.offline ? StaleState.offline : StaleState.waking),
+                    ),
                     _modeSwitch(),
                     const SizedBox(height: 12),
                     if (_clusters)

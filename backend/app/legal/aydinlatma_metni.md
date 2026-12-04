@@ -34,6 +34,7 @@ Yalnızca "read:user" (profilini okuma). Uygulama özel repolarına ve koduna er
 - Paylaşım kartı telefonunda üretilir; yalnızca sen "Paylaş" dersen telefondan çıkar.
 - Tema tercihin (Sistem, Açık ya da Koyu): telefonunda tutulur, sunucuya gönderilmez.
 - İlk açılış tanıtımını gördüğün bilgisi (yalnızca "görüldü"): tanıtım bir daha gösterilmesin diye telefonunda tutulur, sunucuya gönderilmez.
+- Genel Bakış ve Projeler ekranlarının son kopyası (sunucudan gelen hesaplanmış sayılar, repo adların ve eksik listeleri; token yok): ücretsiz sunucu uyurken uygulama açılışta beklemeden son veriyi gösterebilsin diye telefonunda (web'de tarayıcının yerel deposunda) tutulur ve her yenilemede üzerine yazılır. Sunucuda zaten bulunan verinin kopyasıdır, başka yere gönderilmez. Çıkış yaptığında ya da "Verilerimi sil" dediğinde cihazdan da silinir.
 - Gördüğün rozetlerin listesi (yalnızca rozet adları, ör. "streak7"): yeni açılan bir rozeti bir kez kutlamak için telefonunda tutulur, sunucuya gönderilmez.
 
 ## Verinin işlenme amacı

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, Uint8List;
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 
 import '../api/api_client.dart';
+import '../api/data_cache.dart';
 import '../cv/cv_profile.dart';
 import '../notify/weekly_notifications.dart';
 import 'pkce.dart';
@@ -117,6 +118,7 @@ class AuthService {
     api.sessionToken = null;
     await store.clear();
     await cvStore.clear(); // deleteAccount da buradan geçer
+    await DataCache.clearAll(); // son Genel Bakış ve Projeler verisinin cihazdaki kopyası
     try {
       if (await reminder.isEnabled()) await reminder.setEnabled(false);
     } catch (_) {}

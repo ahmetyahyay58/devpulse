@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 class FakeBackend {
   final requests = <http.Request>[];
   Map<String, dynamic> health = {'status': 'ok', 'database': 'ok'};
+  bool down = false; // doluysa her istek ağ hatası verir (sunucuya ulaşılamıyor)
 
   // --- Senkron taklidi ---
   /// GET /sync/jobs/{id} her sorulduğunda sıradaki durum döner; sonuncusu tekrarlanır.
@@ -216,6 +217,7 @@ class FakeBackend {
 
   late final client = MockClient((request) async {
     requests.add(request);
+    if (down) throw http.ClientException('ağ yok');
     final path = request.url.path;
     if (path == '/privacy') {
       return http.Response.bytes(

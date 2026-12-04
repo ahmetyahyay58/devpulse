@@ -7,6 +7,7 @@ import 'ui/brand_loader.dart';
 import 'ui/theme_settings.dart';
 
 import 'api/api_client.dart';
+import 'api/data_cache.dart';
 import 'api/health_api.dart';
 import 'auth/auth_service.dart';
 import 'auth/session_store.dart';
@@ -40,6 +41,11 @@ class _DevPulseAppState extends State<DevPulseApp> {
   // Sunucu uyandırma (docs/dagitim.md): ücretsiz bulut sunucusu boşta uyur, ilk istek ~1 dk sürer.
   // Bu sürede uygulama hata yerine "Sunucu uyanıyor" gösterir.
   bool _serverReady = false;
+  // Uyandırma bitince (başarılı ya da değil) tamamlanır: ana ekran cihazdaki kopyayla açıldıysa
+  // sunucudan veri istemeyi buna göre bekler.
+  final _wakeDone = Completer<void>();
+  // Kayıtlı oturumun cihazda son verisi var mı? Varsa sunucu uyurken ana ekran beklemeden açılır.
+  bool _hasCache = false;
   bool _slowWake = false; // 2 sn'den uzun sürdü: bekleme ekranını göster
   String? _wakeError;
   Timer? _slowTimer;
@@ -65,9 +71,11 @@ class _DevPulseAppState extends State<DevPulseApp> {
     try {
       await widget.healthApi.check(timeout: const Duration(seconds: 90));
       _slowTimer?.cancel();
+      if (!_wakeDone.isCompleted) _wakeDone.complete();
       if (mounted) setState(() => _serverReady = true);
     } catch (_) {
       _slowTimer?.cancel();
+      if (!_wakeDone.isCompleted) _wakeDone.complete(); // veri istekleri kendi hatasını gösterir
       if (mounted) {
         setState(() => _wakeError = 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
       }
@@ -82,10 +90,13 @@ class _DevPulseAppState extends State<DevPulseApp> {
       if (mounted) setState(() => _onboardingSeen = v);
     });
     _wakeServer();
-    widget.auth.restore().then((session) {
+    widget.auth.restore().then((session) async {
+      // Oturum telefondaki güvenli depodan okunur (sunucuya gidilmez); son veri de cihazda.
+      final cached = session != null && await DataCache(session.userId).read() != null;
       if (mounted) {
         setState(() {
           _session = session;
+          _hasCache = cached;
           _restoring = false;
         });
       }
@@ -99,13 +110,17 @@ class _DevPulseAppState extends State<DevPulseApp> {
     await widget.auth.logout();
     setState(() {
       _session = null;
+      _hasCache = false; // çıkışta cihazdaki kopya silindi
       _freshLogin = false;
     });
   }
 
   /// Veri silindikten sonra (oturum zaten silindi): giriş ekranı + özet bildirimi.
   void _onDeleted(Map<String, dynamic> result) {
-    setState(() => _session = null);
+    setState(() {
+      _session = null;
+      _hasCache = false;
+    });
     final d = (result['deleted'] as Map).cast<String, int>();
     final revoked = switch (result['github_grant_revoked']) {
       true => ' GitHub izni kaldırıldı.',
@@ -120,6 +135,21 @@ class _DevPulseAppState extends State<DevPulseApp> {
   }
 
   Widget _home() {
+    // Kayıtlı oturum ve cihazda son veri varsa: sunucu uyurken de ana ekran hemen açılır
+    // ("Son güncelleme: ..."), veri sunucu uyanınca yenilenir.
+    final session = _session;
+    if (!_restoring && session != null && _hasCache && _onboardingSeen == true) {
+      return HomeScreen(
+        session: session,
+        api: widget.auth.api,
+        healthApi: widget.healthApi,
+        onLogout: _logout,
+        auth: widget.auth,
+        onDeleted: _onDeleted,
+        cache: DataCache(session.userId),
+        serverReady: _serverReady ? null : _wakeDone.future,
+      );
+    }
     if (!_serverReady && (_slowWake || _wakeError != null)) {
       return WakeScreen(
         error: _wakeError,
@@ -130,7 +160,6 @@ class _DevPulseAppState extends State<DevPulseApp> {
     if (_restoring || !_serverReady || _onboardingSeen == null) return const BrandLoader(); // açılış: logo + nabız
     // İlk açılış: üç sayfalık tanıtım bir kez (görüldüğü bilgisi yalnız bu cihazda).
     if (_onboardingSeen == false) return OnboardingScreen(onDone: () => setState(() => _onboardingSeen = true));
-    final session = _session;
     if (session == null) {
       return LoginScreen(
         auth: widget.auth,
@@ -148,6 +177,7 @@ class _DevPulseAppState extends State<DevPulseApp> {
       onLogout: _logout,
       auth: widget.auth,
       onDeleted: _onDeleted,
+      cache: DataCache(session.userId),
     );
   }
 

@@ -189,7 +189,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Genel Bakış')); // alt menüdeki sekme
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Yeniden senkronla'));
+    await tester.tap(find.byTooltip('Yeniden senkronla'));
     await tester.pumpAndSettle();
     expect(backend.projectsCalls, 2);
   });

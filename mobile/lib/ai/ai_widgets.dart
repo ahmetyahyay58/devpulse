@@ -68,6 +68,7 @@ class AiSourceLine extends StatelessWidget {
         ),
         child: const Text('Giden veri'),
       ),
+      if (answer.limitNote != null) Text(answer.limitNote!, style: muted),
     ]);
   }
 }

@@ -6,6 +6,8 @@ import 'package:devpulse/screens/home_screen.dart';
 import 'package:devpulse/sync/sync_steps.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'fake_backend.dart';
 
@@ -150,7 +152,7 @@ void main() {
 
     testWidgets('"Atla" ekranı kapatır, senkron arka planda sürer', (tester) async {
       await openHome(tester, poll: const Duration(seconds: 1));
-      await tester.tap(find.text('Yeniden senkronla'));
+      await tester.tap(find.byTooltip('Yeniden senkronla'));
       await tester.pump(); // istek
       await tester.pump(const Duration(milliseconds: 500)); // sayfa geçiş animasyonu
       expect(find.text('GitHub verin çekiliyor'), findsOneWidget);
@@ -170,11 +172,37 @@ void main() {
       expect(find.textContaining('Son senkron:'), findsOneWidget);
     });
 
+    for (final onOpen in [false, true]) {
+      testWidgets('oturum süresi dolmuşsa senkron ekranı açık kalmaz (girişten sonra: $onOpen)', (tester) async {
+        var loggedOut = 0;
+        final client = MockClient((_) async => http.Response('{"detail": "Oturum geçersiz."}', 401,
+            headers: {'content-type': 'application/json; charset=utf-8'}));
+        await tester.pumpWidget(MaterialApp(
+          home: HomeScreen(
+            session: const Session(sessionToken: 'eski', githubToken: 'gho', userId: 1, login: 'ben'),
+            api: ApiClient(baseUrl: 'http://test', client: client),
+            healthApi: HealthApi(baseUrl: 'http://test', client: client),
+            onLogout: () => loggedOut++,
+            timezone: () async => 'Europe/Istanbul',
+            pollInterval: Duration.zero,
+            syncOnOpen: onOpen,
+            syncStepDuration: Duration.zero,
+          ),
+        ));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(loggedOut, greaterThan(0));
+        expect(find.text('Senkron'), findsNothing);
+        expect(find.text('Senkron başlatılıyor…'), findsNothing);
+      });
+    }
+
     testWidgets('daha önce senkron yapılmışsa ekran kendiliğinden açılmaz', (tester) async {
       final backend = await openHome(tester);
       expect(find.text('Senkron'), findsNothing);
       expect(backend.called('/sync'), isFalse); // yalnız /sync/jobs/latest soruldu
-      expect(find.text('Yeniden senkronla'), findsOneWidget);
+      expect(find.byTooltip('Yeniden senkronla'), findsOneWidget);
     });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../ui/motion.dart';
 
+import '../ai/ai_controller.dart' show remainingNote;
 import '../api/api_client.dart';
 import 'cv_controller.dart';
 
@@ -11,12 +12,14 @@ class InterviewAnswer {
         evidence = [for (final e in j['evidence'] as List) e as String],
         fromLlm = j['source'] == 'llm',
         reason = j['reason'] as String?,
+        remaining = j['remaining'] as int?,
         facts = (j['facts'] as Map).cast<String, dynamic>();
 
   final List<String> questions; // tam 3
   final List<String> evidence; // veriden kurallı; yapay zekâya gitmez
   final bool fromLlm;
   final String? reason; // şablonsa neden
+  final int? remaining; // bugün kalan yapay zekâ hakkı
   final Map<String, dynamic> facts; // yapay zekâya giden (ya da gidecek olan) sayılar
 }
 
@@ -125,7 +128,9 @@ class _InterviewScreenState extends State<InterviewScreen> {
                     ),
                   ),
                 Text(
-                  a.fromLlm ? 'Kaynak: Yapay zekâ' : 'Kaynak: Şablon${a.reason == null ? '' : ' (${a.reason})'}',
+                  a.fromLlm
+                      ? ['Kaynak: Yapay zekâ', ?remainingNote(a.remaining)].join(' · ')
+                      : 'Kaynak: Şablon${a.reason == null ? '' : ' (${a.reason})'}',
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 16),

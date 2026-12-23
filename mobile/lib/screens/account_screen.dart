@@ -7,11 +7,13 @@ import '../ui/theme_settings.dart';
 import '../ai/ai_controller.dart';
 import '../ai/ai_widgets.dart';
 import '../api/api_client.dart';
+import '../api/sync_api.dart';
 import '../auth/auth_service.dart';
 import '../auth/session_store.dart';
 import '../notify/weekly_notifications.dart';
 import '../notify/weekly_widgets.dart';
 import '../share/share_card.dart';
+import '../sync/sync_line.dart';
 import 'file_saver.dart';
 import 'model_lab_screen.dart';
 import 'privacy_screen.dart';
@@ -31,6 +33,7 @@ class AccountScreen extends StatelessWidget {
     this.bySource,
     this.ai,
     this.onResync,
+    this.lastSync,
   }) : reminder = reminder ?? LocalWeeklyReminder.instance;
 
   final Session session;
@@ -42,6 +45,7 @@ class AccountScreen extends StatelessWidget {
   final Map<String, int>? bySource; // kullanıcının commit'lerinde kural / model / belirsiz
   final AiController? ai; // yapay zekâ onayı (ana ekrandan; verilmezse kart yok)
   final WeeklyReminder reminder; // haftalık bildirim (yalnız Android); testlerde sahtesi
+  final SyncJob? lastSync; // biten son senkron (sayıları göstermek için); yoksa bölüm yok
   final VoidCallback? onResync; // senkronu yeniden başlatıp aşamalı ekranı açar (ana ekrandan)
 
   @override
@@ -64,6 +68,7 @@ class AccountScreen extends StatelessWidget {
                 reminder: reminder,
               ),
               const SizedBox(height: 8),
+              if (lastSync != null) SyncStats(job: lastSync!),
               if (onResync != null)
                 ListTile(
                   leading: const Icon(Icons.replay),

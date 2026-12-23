@@ -19,6 +19,7 @@ def test_this_week_monday_to_today_vs_same_days_last_week():
     assert (out.this_week.start, out.this_week.end) == (date(2026, 11, 16), TODAY)
     assert (out.last_week.start, out.last_week.end) == (date(2026, 11, 9), date(2026, 11, 11))
     assert (out.this_week.commits, out.this_week.active_days, out.this_week.repos) == (3, 2, 2)
+    assert out.this_week.active_dates == [date(2026, 11, 16), date(2026, 11, 18)]  # eskiden yeniye, tekrarsız
     assert out.last_week.commits == 1 and out.difference == 2
     assert out.summary == "Bu hafta 3 commit, 2 aktif gün; geçen haftanın aynı günlerine göre 2 commit fazla."
 

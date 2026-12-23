@@ -28,7 +28,7 @@ import '../overview/overview_section.dart';
 import '../projects/next_step_card.dart';
 import '../projects/projects_controller.dart';
 import '../projects/projects_view.dart';
-import '../sync/sync_card.dart';
+import '../sync/sync_line.dart';
 import '../sync/sync_controller.dart';
 import '../sync/sync_screen.dart';
 import 'account_screen.dart';
@@ -83,7 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final SyncController _sync = SyncController(
     api: SyncApi(widget.api),
     session: widget.session,
-    onUnauthorized: widget.onLogout, // oturum süresi dolduysa giriş ekranına dön
+    onUnauthorized: _sessionExpired, // oturum süresi dolduysa giriş ekranına dön
     timezone: widget.timezone,
     pollInterval: widget.pollInterval,
   );
@@ -181,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// başlatır ve senkron ekranını açar: veri olmadan diğer ekranlar boş kalırdı.
   Future<void> _loadSync() async {
     await _sync.load();
-    final firstLogin = _sync.job == null && _sync.error == null;
+    final firstLogin = _sync.job == null && _sync.error == null && !_sync.expired;
     if (firstLogin && mounted) _startSync();
   }
 
@@ -207,6 +207,12 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) setState(() => _epochs[_tab]++); // yeni veriyle giriş animasyonu yeniden
     }
     _wasRunning = running;
+  }
+
+  /// Oturum süresi doldu: açıksa senkron ekranı kapanır (giriş ekranının üstünde kalmasın), çıkılır.
+  void _sessionExpired() {
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    widget.onLogout();
   }
 
   /// Senkronu başlatır ve ilerlemeyi tam sayfada gösterir.
@@ -296,6 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       bySource: (_overview.commitTypes?.raw['by_source'] as Map?)?.cast<String, int>(),
                       ai: _ai,
                       onResync: _startSync,
+                      lastSync: _sync.job?.status == 'done' ? _sync.job : null,
                     ),
                   ),
                 ),
@@ -375,32 +382,45 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Chip(label: Text('Demo kullanıcı · sentetik veri')),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 4),
+              ListenableBuilder(
+                listenable: _overview,
+                builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  SyncLine(
+                    controller: _sync,
+                    onStart: _startSync,
+                    onOpen: _openSyncScreen,
+                    stale: _overview.staleSince != null,
+                  ),
+                  if (_overview.staleSince != null) const SizedBox(height: 8),
+                  StaleNote(
+                    since: _overview.staleSince,
+                    state: _overview.loading
+                        ? StaleState.refreshing
+                        : (_overview.offline ? StaleState.offline : StaleState.waking),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 8),
               AiTipLine(ai: _ai),
-              SyncCard(controller: _sync, onStart: _startSync, onOpen: _openSyncScreen),
-              const SizedBox(height: 24),
               Text('Genel Bakış', style: theme.textTheme.titleLarge),
               const SizedBox(height: 12),
+              // "Haftan ve serin": Genel Bakış verisiyle birlikte yüklenir.
               ListenableBuilder(
                 listenable: _overview,
-                builder: (context, _) => StaleNote(
-                  since: _overview.staleSince,
-                  state: _overview.loading
-                      ? StaleState.refreshing
-                      : (_overview.offline ? StaleState.offline : StaleState.waking),
-                ),
-              ),
-              NextStepCard(controller: _projects),
-              // "Bu hafta": Genel Bakış verisiyle birlikte yüklenir.
-              ListenableBuilder(
-                listenable: _overview,
-                builder: (context, _) => _overview.weekly == null
+                builder: (context, _) => _overview.weekly == null || _overview.overview == null
                     ? const SizedBox.shrink()
                     : Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: Rise(child: WeeklyCard(weekly: _overview.weekly!)),
+                        child: Rise(
+                          child: WeekStreakCard(
+                            weekly: _overview.weekly!,
+                            continuity: _overview.overview!.continuity,
+                          ),
+                        ),
                       ),
               ),
+              NextStepCard(controller: _projects),
               OverviewSection(controller: _overview),
               const SizedBox(height: 12),
               Rise(index: 7, child: AiCommentCard(ai: _ai)),

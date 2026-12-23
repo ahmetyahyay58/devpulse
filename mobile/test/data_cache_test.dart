@@ -122,8 +122,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Son güncelleme: 1 gün önce · sunucuya ulaşılamadı; aşağı çekerek yenile'), findsOneWidget);
-    // Hata yalnız senkron kartında (son senkron sorulamadı); Genel Bakış verinin yerine hata koymaz.
-    expect(find.text(ApiException.networkMessage), findsOneWidget);
+    // Sebep tek satırda (yukarıdaki not); senkron satırı aynı hatayı ikinci kez yazmaz.
+    expect(find.text(ApiException.networkMessage), findsNothing);
     expect(find.text('Toplam commit'), findsWidgets); // cihazdaki veri ekranda
     expect(find.textContaining('Henüz verin çekilmedi'), findsNothing); // senkron durumu bilinmiyor
 

@@ -23,16 +23,26 @@ class AiAnswer {
       answer = j['answer'] as String,
       source = j['source'] as String,
       reason = j['reason'] as String?,
+      remaining = j['remaining'] as int?,
       facts = (j['facts'] as Map).cast<String, dynamic>();
   final String questionId;
   final String question;
   final String answer;
   final String source;
   final String? reason;
+  final int? remaining; // bugün kalan yapay zekâ hakkı (sunucu sayar)
   // Yapay zekâya giden (ya da gidecek) sayılar.
   final Map<String, dynamic> facts;
   bool get fromLlm => source == 'llm';
+  String? get limitNote => fromLlm ? remainingNote(remaining) : null;
 }
+
+/// Kalan hak yalnız azalınca (son 5) yazılır; bitince sebebi sunucu yazar.
+String? remainingNote(int? remaining) => switch (remaining) {
+  null || > 5 => null,
+  0 => 'Bugünkü son yapay zekâ hakkını kullandın, yarın yenilenir',
+  _ => 'Bugün $remaining hakkın kaldı',
+};
 
 /// AI katmanının telefondaki tek durumu: onay, sunucuda anahtar var mı, soru listesi.
 /// Onay sunucuda tutulur (users.ai_consent_at); onay yoksa sunucu LLM'i hiç çağırmaz.

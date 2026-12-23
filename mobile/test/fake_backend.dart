@@ -33,6 +33,7 @@ class FakeBackend {
   static const aiFacts = {'toplam_commit': 33, 'aktif_gun': 12, 'gece_payi_yuzde': 22, 'baskin_dil': 'Dart',
       'cesitlilik': 0.41, 'yil_degisim_yuzde': null, 'eksik_proje': {'lisans': 2}};
 
+  int? aiRemaining; // null: eski sunucu (alan yok)
   Map<String, dynamic> aiStatus() => {
         'consent': aiConsent, 'consent_at': null, 'llm_ready': aiLlmReady, 'provider': 'Google Gemini',
         'model': 'gemini-flash-latest',
@@ -257,6 +258,7 @@ class FakeBackend {
         'source': llm ? 'llm' : 'sablon',
         'reason': llm ? null : (aiLlmReady ? 'Yapay zekâ yorumlarına onay vermedin.' : 'Sunucuda yapay zekâ anahtarı tanımlı değil.'),
         'facts': aiFacts,
+        'remaining': aiRemaining,
       });
     }
     if (path == '/ai/interview') {
@@ -321,7 +323,8 @@ class FakeBackend {
     if (path == '/metrics/year-summary') return _json(yearSummary);
     if (path == '/metrics/weekly') {
       return _json({
-        'this_week': {'start': '2026-11-09', 'end': '2026-11-11', 'commits': 5, 'active_days': 2, 'repos': 1},
+        'this_week': {'start': '2026-11-09', 'end': '2026-11-11', 'commits': 5, 'active_days': 2, 'repos': 1,
+          'active_dates': ['2026-11-09', '2026-11-11']},
         'last_week': {'start': '2026-11-02', 'end': '2026-11-04', 'commits': 3, 'active_days': 3, 'repos': 2},
         'difference': 2, 'sufficiency': 'normal',
         'summary': 'Bu hafta 5 commit, 2 aktif gün; geçen haftanın aynı günlerine göre 2 commit fazla.',

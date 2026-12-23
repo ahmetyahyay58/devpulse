@@ -19,7 +19,7 @@ const _live = Session(sessionToken: 'jwt', githubToken: 'gho_live', userId: 3, l
 const _demo = Session(sessionToken: 'jwt', githubToken: null, userId: 1, login: 'demo-gelistirici');
 
 Future<MemorySessionStore> _start(WidgetTester tester, FakeBackend backend, Session? session) async {
-  tester.view.physicalSize = const Size(1080, 8000); // uzun Profil sayfası tamamen görünsün
+  tester.view.physicalSize = const Size(1080, 9000); // uzun Profil sayfası tamamen görünsün
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
   final store = MemorySessionStore();
@@ -92,7 +92,7 @@ void main() {
   group('Verilerimi indir', () {
     Future<List<(Uint8List, String)>> openAccount(WidgetTester tester, FakeBackend backend) async {
       final saved = <(Uint8List, String)>[];
-      tester.view.physicalSize = const Size(1080, 8000); // uzun Profil sayfası tamamen görünsün
+      tester.view.physicalSize = const Size(1080, 9000); // uzun Profil sayfası tamamen görünsün
       tester.view.devicePixelRatio = 2.5;
       addTearDown(tester.view.reset);
       final api = ApiClient(baseUrl: 'http://test', client: backend.client)..sessionToken = 'jwt';

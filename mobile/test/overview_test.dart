@@ -157,7 +157,7 @@ void main() {
     await _pumpHome(tester, backend);
     expect(backend.overviewCalls, 1);
 
-    await tester.tap(find.text('Yeniden senkronla'));
+    await tester.tap(find.byTooltip('Yeniden senkronla'));
     await tester.pumpAndSettle(); // senkron ekranı açılır, bitince kendiliğinden kapanır
 
     expect(find.textContaining('Son senkron:'), findsOneWidget);

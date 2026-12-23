@@ -37,6 +37,7 @@ class SyncController extends ChangeNotifier {
   SyncJob? job; // en son bilinen iş
   List<(DateTime, int)> commitDays = const []; // dolan takvim: şu ana kadar yazılan commit'ler
   String? error;
+  bool expired = false; // oturum süresi doldu (401): "hiç senkron yok" ile karışmasın
   bool loading = true; // açılışta son iş soruluyor
   bool _disposed = false;
   bool _polling = false;
@@ -120,6 +121,7 @@ class SyncController extends ChangeNotifier {
       return true;
     } on ApiException catch (e) {
       if (e.isUnauthorized) {
+        expired = true;
         onUnauthorized();
       } else {
         error = e.message;

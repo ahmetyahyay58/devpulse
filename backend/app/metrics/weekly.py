@@ -14,6 +14,7 @@ class WeekPeriod(BaseModel):
     commits: int
     active_days: int
     repos: int
+    active_dates: list[date] = []  # commit atılan günler (uygulamadaki gün daireleri)
 
 
 class WeeklyOut(BaseModel):
@@ -26,7 +27,8 @@ class WeeklyOut(BaseModel):
 
 def _period(commits: list[tuple[datetime, int]], start: date, end: date) -> WeekPeriod:
     inside = [(t, r) for t, r in commits if start <= t.date() <= end]
-    return WeekPeriod(start=start, end=end, commits=len(inside), active_days=len({t.date() for t, _ in inside}),
+    days = sorted({t.date() for t, _ in inside})
+    return WeekPeriod(start=start, end=end, commits=len(inside), active_days=len(days), active_dates=days,
                       repos=len({r for _, r in inside}))
 
 

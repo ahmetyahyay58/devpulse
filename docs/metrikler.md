@@ -322,12 +322,16 @@ içindeki rolü.
 | Sonuçlanmış PR < 3 | Sonuçlanmış PR < 10 | diğer |
 
 ### Haftalık özet (Faz 9)
-Genel Bakış'taki "Bu hafta" kartı ve haftalık bildirimin içeriği. Kod
+Genel Bakış'taki "Haftan ve serin" kartı ve haftalık bildirimin içeriği. Kod
 `backend/app/metrics/weekly.py`, uç nokta `GET /metrics/weekly`.
 
 - **Dönem:** Bu haftanın Pazartesi'sinden bugüne (yerel saat). Kıyas: geçen haftanın aynı günleri
   (Pazartesi'den geçen haftanın bugününe). Yarım hafta tam haftayla kıyaslanmaz.
-- **Değerler:** commit sayısı, aktif gün, commit atılan repo sayısı (iki dönem için).
+- **Değerler:** commit sayısı, aktif gün, commit atılan repo sayısı (iki dönem için) ve commit
+  atılan günlerin tarihleri (`active_dates`).
+- **Kart (23 Ara):** güncel ve en uzun seri (tanım "Süreklilik"te), Pazartesi'den Pazar'a yedi gün
+  dairesi (commit atılan gün dolu; henüz gelmeyen gün soluk) ve bu haftanın commit sayısı, geçen
+  haftanın aynı günlerindeki sayıyla.
 - Dil betimleyicidir: "geçen haftanın aynı günlerine göre 3 commit fazla". Yüzde verilmez (küçük
   sayılarda yüzde yanıltıcıdır).
 

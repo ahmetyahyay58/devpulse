@@ -2,11 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../ui/language_logo.dart';
 import '../ui/theme_settings.dart';
 import 'projects_models.dart';
 
-/// Eksik kontrolün rengi (mercan). Yanında her zaman çarpı ya da "eksik" yazısı bulunur.
-const missingColor = Color(0xFFEC835A);
+/// Eksik kontrolün rengi (kırmızı). Yanında her zaman çarpı ya da "eksik" yazısı bulunur.
+const missingColor = Color(0xFFE5484D);
 
 /// Durum rozeti: renk + ikon + yazı (renk tek başına anlam taşımaz; durum skora girmez).
 /// - Aktif: alev. Son 14 günde push varsa dolu, daha eskiyse yalnız çizgi.
@@ -62,7 +63,54 @@ class StateChip extends StatelessWidget {
   }
 }
 
-/// Beş kontrolün küçük ikonları: var olan dolu zeminli yeşil, eksik olan boş ve çarpılı.
+/// Kontrolün simgesi. Detayda köşesinde yeşil tik (var) ya da kırmızı çarpı (eksik) taşır
+/// ([badge]); listede yalnız tamamlananlar, işaretsiz görünür.
+class CheckTile extends StatelessWidget {
+  const CheckTile({super.key, required this.check, this.size = 25, this.badge = false});
+  final ProjectCheck check;
+  final double size;
+  final bool badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final (color, mark) = switch (check.status) {
+      'ok' => (successColor(context), Icons.check_circle),
+      'missing' => (missingColor, Icons.cancel),
+      _ => (muted, Icons.help),
+    };
+    return Tooltip(
+      message: '${check.label}: ${check.statusLabel}',
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(size * 0.28),
+            ),
+            child: Icon(CheckIcons.iconFor(check.key), size: size * 0.6, color: color),
+          ),
+          if (badge)
+            Positioned(
+              right: -5,
+              top: -5,
+              // Kart zemini renginde halka: işaret simgenin üstünde seçilsin.
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, shape: BoxShape.circle),
+                child: Padding(padding: const EdgeInsets.all(1), child: Icon(mark, size: 15, color: color)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Listedeki kart: yalnız tamamlanan kontrollerin yeşil simgeleri (eksik sayısı yazıyla durur,
+/// hangileri olduğu detayda). Hiçbiri tamam değilse boş.
 class CheckIcons extends StatelessWidget {
   const CheckIcons({super.key, required this.checks});
   final List<ProjectCheck> checks;
@@ -77,39 +125,11 @@ class CheckIcons extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) {
-    final ok = successColor(context);
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Wrap(
-      spacing: 5,
-      runSpacing: 5,
-      children: [
-        for (final c in checks)
-          Tooltip(
-            message: '${c.label}: ${c.statusLabel}',
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 25,
-                  height: 25,
-                  decoration: BoxDecoration(
-                    color: c.status == 'ok' ? ok.withValues(alpha: 0.16) : null,
-                    border: c.status == 'ok'
-                        ? null
-                        : Border.all(color: c.status == 'missing' ? missingColor : muted.withValues(alpha: 0.5)),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Icon(iconFor(c.key), size: 15, color: c.status == 'ok' ? ok : muted),
-                ),
-                if (c.status == 'missing')
-                  const Positioned(right: -3, top: -3, child: Icon(Icons.cancel, size: 12, color: missingColor)),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Wrap(
+    spacing: 5,
+    runSpacing: 5,
+    children: [for (final c in checks) if (c.status == 'ok') CheckTile(check: c)],
+  );
 }
 
 /// Son 12 haftanın küçük çubukları. Sayılar detay ekranında; burada yalnız biçim görünür.
@@ -155,48 +175,17 @@ class _MiniBarsPainter extends CustomPainter {
   bool shouldRepaint(_MiniBarsPainter old) => old.values != values || old.color != color || old.empty != empty;
 }
 
-/// Dil adı ve GitHub'daki rengi (github-linguist). Listede olmayan dil gri nokta alır.
+/// Dil adı ve yanında logosu.
 class LanguageLabel extends StatelessWidget {
   const LanguageLabel(this.name, {super.key, this.style});
   final String name;
   final TextStyle? style;
 
-  static const colors = {
-    'Python': Color(0xFF3572A5),
-    'TypeScript': Color(0xFF3178C6),
-    'JavaScript': Color(0xFFF1E05A),
-    'Dart': Color(0xFF00B4AB),
-    'Go': Color(0xFF00ADD8),
-    'Shell': Color(0xFF89E051),
-    'HTML': Color(0xFFE34C26),
-    'CSS': Color(0xFF663399),
-    'C': Color(0xFF555555),
-    'C++': Color(0xFFF34B7D),
-    'C#': Color(0xFF178600),
-    'Java': Color(0xFFB07219),
-    'Kotlin': Color(0xFFA97BFF),
-    'Swift': Color(0xFFF05138),
-    'PHP': Color(0xFF4F5D95),
-    'Ruby': Color(0xFF701516),
-    'Rust': Color(0xFFDEA584),
-    'Vue': Color(0xFF41B883),
-    'Jupyter Notebook': Color(0xFFDA5B0B),
-  };
-
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(
-          color: colors[name] ?? Colors.grey,
-          shape: BoxShape.circle,
-          // İnce kenar: koyu renkler koyu temada, açık renkler açık temada kaybolmasın.
-          border: Border.all(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3), width: 0.8),
-        ),
-      ),
+      LanguageLogo(name, size: 14),
       const SizedBox(width: 5),
       Flexible(child: Text(name, style: style, overflow: TextOverflow.ellipsis)),
     ],

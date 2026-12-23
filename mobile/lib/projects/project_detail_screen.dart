@@ -294,18 +294,14 @@ class CheckRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (icon, color) = switch (check.status) {
-      'ok' => (Icons.check_circle, successColor(context)),
-      'missing' => (Icons.cancel, missingColor),
-      _ => (Icons.help_outline, theme.colorScheme.onSurfaceVariant),
-    };
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
+          // Simge + köşesinde yeşil tik ya da kırmızı çarpı.
+          CheckTile(check: check, size: 32, badge: true),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

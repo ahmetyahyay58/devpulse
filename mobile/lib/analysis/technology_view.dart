@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/language_logo.dart';
 import '../ui/responsive.dart';
 import '../ui/motion.dart';
 
@@ -152,6 +153,8 @@ class _LanguageRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
+          LanguageLogo(language['name'] as String),
+          const SizedBox(width: 8),
           Expanded(child: Text(language['name'] as String)),
           Text('%${_pct(share)} · ${language['repos']} repo',
               style: const TextStyle(fontWeight: FontWeight.w600)),

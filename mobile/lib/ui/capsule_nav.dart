@@ -120,16 +120,30 @@ class CapsuleNavBar extends StatelessWidget {
                   switchOutCurve: Motion.out,
                   transitionBuilder: (child, a) => FadeTransition(
                     opacity: a,
-                    child: SizeTransition(sizeFactor: a, axisAlignment: -1, child: child),
+                    // SizeTransition dikeyde içeriği sola yaslar; yazı ikonun altında ortalı kalsın diye Align.
+                    child: AnimatedBuilder(
+                      animation: a,
+                      builder: (_, inner) => ClipRect(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          heightFactor: a.value.clamp(0.0, 1.0),
+                          child: inner,
+                        ),
+                      ),
+                      child: child,
+                    ),
                   ),
                   child: on
                       ? Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w700),
+                          padding: const EdgeInsets.fromLTRB(5, 2, 5, 0),
+                          // Uzun ad ("Genel Bakış") dar ekranda kesilmez, sekmeye sığacak kadar küçülür.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              style: theme.textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w700),
+                            ),
                           ),
                         )
                       : const SizedBox(width: 0, height: 0),

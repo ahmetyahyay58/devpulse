@@ -124,7 +124,7 @@ class _ProjectsViewState extends State<ProjectsView> {
                       _stateFilter(data.projects, state),
                       if (data.projects.isNotEmpty)
                         Text(
-                          "Çubuklar: son 12 haftanın commit'leri. İkonlar: README, içeriği, açıklama, lisans, topic.",
+                          "Yeşil simgeler: tamamlanan README, içerik, açıklama, lisans, topic. Çubuklar: son 12 haftanın commit'leri.",
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
@@ -255,7 +255,7 @@ class _ProjectCard extends StatelessWidget {
                       runSpacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.end,
                       children: [
-                        if (p.scored) CheckIcons(checks: p.checks),
+                        if (p.scored && p.checks.any((c) => c.status == 'ok')) CheckIcons(checks: p.checks),
                         if (p.weeklyCommits.isNotEmpty) MiniBars(values: p.weeklyCommits),
                       ],
                     ),

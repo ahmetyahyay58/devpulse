@@ -50,7 +50,9 @@ void main() {
     expect(tester.widgetList<ScoreRing>(find.byType(ScoreRing)).map((r) => r.score), [60, 80]);
     expect(find.text('Python'), findsNWidgets(3));
     expect(find.text('4 commit · 2 eksik'), findsOneWidget);
-    expect(find.byTooltip('Topic: eksik'), findsOneWidget); // ikon; yazısı detayda
+    expect(find.byTooltip('Topic: eksik'), findsNothing); // eksiklerin simgesi yalnız detayda
+    expect(find.byTooltip('README: var'), findsWidgets); // tamamlananlar kartta
+    expect(find.byIcon(Icons.cancel), findsNothing); // kartta çarpı yok
     expect(find.byTooltip('Son 12 hafta: 4 commit'), findsNWidgets(2));
     expect(find.text('Aktif'), findsOneWidget);
     expect(find.text('Arşiv'), findsOneWidget);

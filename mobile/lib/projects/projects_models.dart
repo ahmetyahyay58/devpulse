@@ -2,11 +2,12 @@
 library;
 
 class ProjectCheck {
-  const ProjectCheck({required this.key, required this.label, required this.status, this.hint});
+  const ProjectCheck({required this.key, required this.label, required this.status, this.hint, this.weight = 0});
   final String key;
   final String label;
   final String status; // ok | missing | unknown
   final String? hint;
+  final int weight; // skordaki ağırlığı (docs/metrikler.md)
 
   String get statusLabel => switch (status) {
     'ok' => 'var',
@@ -19,6 +20,7 @@ class ProjectCheck {
     label: j['label'] as String,
     status: j['status'] as String,
     hint: j['hint'] as String?,
+    weight: j['weight'] as int? ?? 0,
   );
 }
 
@@ -108,6 +110,38 @@ class Project {
     isOwner: j['is_owner'] as bool? ?? true,
     trend: j['trend'] == null ? null : HealthTrend.fromJson(j['trend'] as Map<String, dynamic>),
   );
+}
+
+/// "Sıradaki işin": tek başına kapatılınca skoru en çok artıran eksik (docs/metrikler.md).
+/// Arşivli repo sayılmaz (GitHub'da salt okunur). Eşitlikte en son push alan repo öne geçer.
+class NextStep {
+  const NextStep(this.project, this.check, this.gain);
+  final Project project;
+  final ProjectCheck check;
+  final int gain;
+
+  static NextStep? of(List<Project> projects) {
+    NextStep? best;
+    for (final p in projects) {
+      if (!p.scored || p.score == null || p.state == 'arsiv') continue;
+      // Skorla aynı formül: ağırlıklar yalnız durumu bilinen kontroller üzerinden.
+      var known = 0, earned = 0;
+      for (final c in p.checks) {
+        if (c.status != 'unknown') known += c.weight;
+        if (c.status == 'ok') earned += c.weight;
+      }
+      if (known == 0) continue;
+      for (final c in p.missing) {
+        final gain = ((earned + c.weight) / known * 100).round() - (earned / known * 100).round();
+        final better =
+            best == null ||
+            gain > best.gain ||
+            (gain == best.gain && (p.daysSincePush ?? 1 << 30) < (best.project.daysSincePush ?? 1 << 30));
+        if (gain > 0 && better) best = NextStep(p, c, gain);
+      }
+    }
+    return best;
+  }
 }
 
 /// Repoyu (ya da bir eksiği kapatacak sayfayı) GitHub'da açan adres. Repo adı sahibi olmadan

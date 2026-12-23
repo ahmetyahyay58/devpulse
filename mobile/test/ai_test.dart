@@ -29,6 +29,8 @@ Future<void> _start(WidgetTester tester, FakeBackend backend) async {
 }
 
 Future<void> _tapChip(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.widgetWithText(ChoiceChip, text)); // sayfa uzun: çip ekranın altında kalabilir
+  await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(ChoiceChip, text));
   await tester.pumpAndSettle();
 }

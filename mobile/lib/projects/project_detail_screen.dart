@@ -12,10 +12,11 @@ import 'projects_models.dart';
 /// Tek bir projenin ayrıntısı: sağlık halkası, öneri cümlesi, kontroller, topic'ler ve
 /// son 12 hafta commit çubukları. Veri listeden gelir; yeni istek atılmaz.
 class ProjectDetailScreen extends StatelessWidget {
-  const ProjectDetailScreen({super.key, required this.project, this.owner, this.today});
+  const ProjectDetailScreen({super.key, required this.project, this.owner, this.today, this.hero = true});
 
   final Project project;
   final String? owner; // GitHub kullanıcı adı; null (demo) ise GitHub bağlantıları gösterilmez
+  final bool hero; // false: halka listeden uçmaz (Genel Bakış'tan açılınca)
   final DateTime? today; // testlerde sabit tarih; yoksa bugün
 
   @override
@@ -29,7 +30,7 @@ class ProjectDetailScreen extends StatelessWidget {
       if (p.daysSincePush != null) 'son push ${p.daysSincePush} gün önce',
     ].join(' · ');
 
-    return Scaffold(
+    return HeroMode(enabled: hero, child: Scaffold(
       appBar: AppBar(
         title: Text(p.name),
         actions: [
@@ -74,7 +75,7 @@ class ProjectDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 

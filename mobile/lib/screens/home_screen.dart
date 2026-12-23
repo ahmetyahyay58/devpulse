@@ -25,6 +25,7 @@ import '../overview/overview_controller.dart';
 import '../achievements/achievements_view.dart';
 import '../analysis/analysis_view.dart';
 import '../overview/overview_section.dart';
+import '../projects/next_step_card.dart';
 import '../projects/projects_controller.dart';
 import '../projects/projects_view.dart';
 import '../sync/sync_card.dart';
@@ -378,6 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       : (_overview.offline ? StaleState.offline : StaleState.waking),
                 ),
               ),
+              NextStepCard(controller: _projects),
               // "Bu hafta": Genel Bakış verisiyle birlikte yüklenir.
               ListenableBuilder(
                 listenable: _overview,

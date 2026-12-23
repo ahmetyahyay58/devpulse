@@ -385,9 +385,14 @@ nasıl kullanılacağını ve hangi lisansla paylaşıldığını anlayabiliyor 
 - **Öneri cümlesi:** Eksik kontrollerden ağırlığı en büyük en çok iki tanesi seçilir; ikisi
   kapatılınca skorun kaç puan artacağı aynı formülle hesaplanır ("Şu eksikleri kapatırsan skor
   N puan artar: README, Lisans."). Deterministiktir; tahmin değildir.
+- **Sıradaki işin (Genel Bakış kartı):** Bütün puanlanan repolardaki eksikler tek tek denenir;
+  tek başına kapatılınca kendi reposunun skorunu en çok artıran eksik gösterilir (aynı formül).
+  Arşivli repo sayılmaz (GitHub'da salt okunur). Eşitlikte en son push alan repo seçilir. Eksik
+  yoksa kart görünmez. Puan artışı vitrin skorundadır; işin önemini ölçmez.
 - **Durum etiketi** (skora girmez): GitHub'da arşivlenmişse *Arşiv*; değilse son push son 90 gün
   içindeyse *Aktif*, daha eskiyse ya da hiç push yoksa *Durağan*. Durağan bir değer yargısı
-  değildir; bitmiş projeler de durağandır.
+  değildir; bitmiş projeler de durağandır. Aktif rozetindeki alev son 14 günde push varsa dolu,
+  yoksa çizgidir; bu yalnız görünümdür, durum tanımını değiştirmez.
 - **Son 12 hafta commit:** Kullanıcının o repodaki commit'leri, kendi saat dilimine göre
   Pazartesi başlayan haftalara sayılır; içinde bulunulan hafta dahil son 12 hafta.
 - **Puanlanmaz:** Başkasına ait repolar (yalnızca katkı yapılan) ve fork'lar; vitrinleri

@@ -108,7 +108,11 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _avatarUrl; // GitHub profil fotoğrafı (GET /me); yoksa simge gösterilir
   int _tab = 0; // 0: Genel Bakış, 1: Analiz, 2: Projeler, 3: Başarımlar, 4: CV
   // Sekme girişleri: sekme görünür olunca sayacı artar, içindeki animasyonlar yeniden oynar.
+  // Kart girişleri sekmenin ilk açılışında (ve senkrondan sonra) oynar; sonraki geçişlerde yalnız
+  // sayfa kayar: her geçişte yeniden oynamak telefonda takılma gibi görünüyordu.
   final List<int> _epochs = List.filled(5, 0);
+  final List<int> _slides = List.filled(5, 0); // sayfa kayması: her geçişte
+  final Set<int> _seen = {0};
   int _dir = 0; // son geçişin yönü: 1 sağdaki sekmeye, -1 soldakine
 
   // Genel Bakış kaydırması: selamlama küçülüp üst çubuğa yerleşir. ValueNotifier: her kaydırma
@@ -122,8 +126,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _selectTab(int i) => setState(() {
     _dir = i > _tab ? 1 : (i < _tab ? -1 : 0);
+    if (i != _tab) _slides[i]++;
     _tab = i;
-    _epochs[i]++;
+    if (_seen.add(i)) _epochs[i]++;
   });
 
   /// Yana kaydırma: sola kaydırınca sağdaki sekme, sağa kaydırınca soldaki. Uçlarda bir şey olmaz.
@@ -230,15 +235,18 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  // Sekmeler bir kez kurulur: sekme değişince beşi birden yeniden kurulmaz. Veri değişimini kendi
+  // denetleyicilerinden dinlerler.
+  late final List<Widget> _tabs = [
+    Builder(builder: _overviewTab),
+    AnalysisView(controller: _overview, api: widget.api),
+    ProjectsView(controller: _projects),
+    AchievementsView(controller: _overview),
+    CvView(controller: _cv),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final tabs = [
-      _overviewTab(context),
-      AnalysisView(controller: _overview, api: widget.api),
-      ProjectsView(controller: _projects),
-      AchievementsView(controller: _overview),
-      CvView(controller: _cv),
-    ];
     // Arka ışık yalnız bu ekranda; Scaffold ve üst çubuk saydam, kapsül menü içeriğin üstünde yüzer.
     return AuroraBackground(
       child: Scaffold(
@@ -305,17 +313,20 @@ class _HomeScreenState extends State<HomeScreen> {
             child: IndexedStack(
               index: _tab,
               children: [
-                for (var i = 0; i < tabs.length; i++)
+                for (var i = 0; i < _tabs.length; i++)
                   EntranceScope(
-                    epoch: _epochs[i],
+                    epoch: _slides[i],
                     active: _tab == i,
-                    child: _TabSlide(dir: _dir, child: tabs[i]),
+                    child: _TabSlide(
+                      dir: _dir,
+                      child: EntranceScope(epoch: _epochs[i], active: _tab == i, child: _tabs[i]),
+                    ),
                   ),
               ],
             ),
           ),
         ),
-        bottomNavigationBar: CapsuleNavBar(
+        bottomNavigationBar: RepaintBoundary(child: CapsuleNavBar(
           selected: _tab,
           onSelect: _selectTab,
           items: const [
@@ -325,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
             CapsuleItem(Icons.emoji_events_outlined, 'Başarımlar'),
             CapsuleItem(Icons.description_outlined, 'CV'),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -343,7 +354,7 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: tabPadding,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: contentMaxWidth(context)),
-          child: Column(
+          child: RepaintBoundary(child: Column( // kaydırırken kartlar yeniden çizilmez, taşınır
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _PullPulse(status: _pull),
@@ -397,7 +408,7 @@ class _HomeScreenState extends State<HomeScreen> {
               // Yayın derlemesinde (APK, web) görünmez.
               if (kDebugMode) ...[const SizedBox(height: 24), HealthCard(api: widget.healthApi)],
             ],
-          ),
+          )),
         ),
       ),
       ),
@@ -478,11 +489,12 @@ class _TabSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OnEnter(
-    ms: 360,
+    ms: 260,
     child: child,
+    // Taşmayan eğri: sayfa hedefi geçip geri dönmez (yaylanma titreme gibi görünüyordu).
     builder: (context, t, child) => Opacity(
       opacity: seg(t, 0, 0.6),
-      child: Transform.translate(offset: Offset(24.0 * dir * (1 - Motion.spring.transform(t)), 0), child: child),
+      child: Transform.translate(offset: Offset(24.0 * dir * (1 - seg(t, 0, 1)), 0), child: child),
     ),
   );
 }

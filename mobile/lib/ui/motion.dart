@@ -6,7 +6,8 @@ import 'package:flutter/services.dart';
 
 /// Uygulamanın hareket dili (Tema Laboratuvarı F2 "canlı"): tek yerden süre ve eğri.
 ///
-/// Kural: yaylanan eğri ([spring]) yalnız konum ve ölçekte kullanılır. Sayılar, saydamlık ve
+/// Kural: yaylanan eğri ([spring]) yalnız küçük parçaların (menü zemini, ikon, rozet) konum ve
+/// ölçeğinde kullanılır; yazı taşıyan kart ve sayfalar [out] ile gelir. Sayılar, saydamlık ve
 /// oranlar (halka, çubuk) [out] ile ilerler; böylece ekranda hiçbir an gerçek değerden büyük
 /// bir sayı görünmez. Telefonun "animasyonları azalt" ayarı açıksa her şey son halinde çizilir.
 class Motion {
@@ -23,7 +24,7 @@ class Motion {
       off(context) ? Duration.zero : Duration(milliseconds: (ms * speed).round());
 
   /// Kademeli girişte iki öğe arası gecikme (ms).
-  static const stagger = 70;
+  static const stagger = 45;
 
   /// Alt sayfaların açılış/kapanışı: taşmayan eğri (yaylanırsa sayfa alt kenardan kalkar).
   static AnimationStyle sheet(BuildContext context) => off(context)
@@ -107,14 +108,21 @@ class _OnEnterState extends State<OnEnter> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (context, child) => widget.builder(context, _c.value, child),
-    child: widget.child,
-  );
+  Widget build(BuildContext context) {
+    // Çizim sınırı: hareket sürerken içerik (yazılar, grafikler) her karede yeniden çizilmez, hazır
+    // çizimi taşınır. Çocuğu olmayanlar (sayaç, çizgi) da çevresindeki kartı yeniden çizdirmez.
+    final child = widget.child;
+    final animated = AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => widget.builder(context, _c.value, child),
+      child: child == null ? null : RepaintBoundary(child: child),
+    );
+    return child == null ? RepaintBoundary(child: animated) : animated;
+  }
 }
 
-/// Kartların kademeli girişi: aşağıdan 14 px yükselir, hafif büyüyerek belirir. [index] sırası.
+/// Kartların kademeli girişi: aşağıdan 14 px yükselerek belirir. [index] sırası. Ölçek ve yaylanma
+/// yok: ikisi de kart içindeki yazıları titretiyordu (23 Ara).
 class Rise extends StatelessWidget {
   const Rise({super.key, this.index = 0, required this.child});
   final int index;
@@ -122,19 +130,13 @@ class Rise extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OnEnter(
-    ms: 480,
+    ms: 360,
     delayMs: index * Motion.stagger,
     child: child,
-    builder: (context, t, child) {
-      final move = Motion.spring.transform(t); // konum/ölçek: yaylanabilir
-      return Opacity(
-        opacity: seg(t, 0, 0.5), // saydamlık: taşmaz
-        child: Transform.translate(
-          offset: Offset(0, 14 * (1 - move)),
-          child: Transform.scale(scale: 0.98 + 0.02 * move, child: child),
-        ),
-      );
-    },
+    builder: (context, t, child) => Opacity(
+      opacity: seg(t, 0, 0.6),
+      child: Transform.translate(offset: Offset(0, 14 * (1 - seg(t, 0, 1))), child: child),
+    ),
   );
 }
 

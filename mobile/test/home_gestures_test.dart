@@ -1,7 +1,9 @@
 import 'package:devpulse/api/api_client.dart';
 import 'package:devpulse/api/health_api.dart';
 import 'package:devpulse/auth/session_store.dart';
+import 'package:devpulse/overview/overview_section.dart';
 import 'package:devpulse/screens/home_screen.dart';
+import 'package:devpulse/ui/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -79,5 +81,26 @@ void main() {
     expect(tab(), 4); // CV'de durur
     await swipe(200); // sağa: Başarımlar
     expect(tab(), 3);
+  });
+
+  testWidgets('sekme geçişi: sayfa tek yönde kayar (geri sekmez), kartlar yeniden oynamaz', (tester) async {
+    await _home(tester);
+    await tester.tap(find.byIcon(Icons.query_stats).last); // Analiz bir kez açılmış olsun
+    await tester.pumpAndSettle();
+    Motion.testMode = false;
+    addTearDown(() => Motion.testMode = true);
+
+    await tester.tap(find.byIcon(Icons.insights).last);
+    await tester.pump();
+    final xs = <double>[];
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      xs.add(tester.getTopLeft(find.byType(OverviewSection)).dx);
+    }
+    expect(xs.first, lessThan(xs.last)); // soldan geldi
+    for (var i = 1; i < xs.length; i++) {
+      expect(xs[i], greaterThanOrEqualTo(xs[i - 1])); // hedefi geçip geri dönmez
+    }
+    expect(tester.hasRunningAnimations, isFalse); // 0,64 sn sonra hiçbir hareket kalmaz
   });
 }

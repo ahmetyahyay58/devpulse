@@ -183,3 +183,15 @@ def test_past_phase_does_not_change_the_recent_six_months():
     burst = DATA["_injected"][0]
     assert flagged == {gen.ANCHOR - timedelta(days=d) for d in range(gen.BURST[1], gen.BURST[0] + 1)}
     assert burst["start"] == min(flagged).isoformat()
+
+
+def test_clusters_work_when_the_demo_push_is_later_today(api, tmp_path, monkeypatch):
+    """Hata kaydı: demo push'u bugünün ileri bir saatine düşünce gün farkı -1 oluyor, kümeler 500 veriyordu."""
+    data = json.loads(json.dumps(DATA))
+    data["anchor_date"] = (gen.ANCHOR - timedelta(days=1)).isoformat()  # her şey bir gün ileri kayar
+    monkeypatch.setattr(settings, "demo_file", _write(tmp_path, data))
+    headers = {"Authorization": f"Bearer {api.post('/auth/demo').json()['session_token']}"}
+    api.post("/sync", json={}, headers=headers)
+    projects = api.get("/projects", headers=headers).json()["projects"]
+    assert min(p["days_since_push"] for p in projects) == 0
+    assert api.get("/projects/clusters", headers=headers).status_code == 200

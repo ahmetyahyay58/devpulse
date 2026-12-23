@@ -206,7 +206,7 @@ def project_health(repo: RepoFacts, now: datetime) -> ProjectOut:
     known = sum(c.weight for c in checks if c.status != "unknown")
     earned = sum(c.weight for c in checks if c.status == "ok")
     score = round(earned / known * 100) if reason is None and known else None
-    days = (now - repo.pushed_at).days if repo.pushed_at else None
+    days = max(0, (now - repo.pushed_at).days) if repo.pushed_at else None
     return ProjectOut(
         name=repo.name,
         language=repo.primary_language,

@@ -8,6 +8,12 @@ class ProjectCheck {
   final String status; // ok | missing | unknown
   final String? hint;
 
+  String get statusLabel => switch (status) {
+    'ok' => 'var',
+    'missing' => 'eksik',
+    _ => 'bilinmiyor',
+  };
+
   factory ProjectCheck.fromJson(Map<String, dynamic> j) => ProjectCheck(
     key: j['key'] as String,
     label: j['label'] as String,
@@ -78,6 +84,9 @@ class Project {
     'arsiv' => 'Arşiv',
     _ => 'Durağan',
   };
+
+  /// Son 14 günde push: rozetteki alev dolu görünür (yalnız görünüm; durum tanımını değiştirmez).
+  bool get isHot => state == 'aktif' && daysSincePush != null && daysSincePush! <= 14;
 
   List<ProjectCheck> get missing => checks.where((c) => c.status == 'missing').toList();
 

@@ -6,6 +6,7 @@ import '../ui/open_link.dart';
 import '../ui/theme_settings.dart';
 
 import '../overview/charts.dart';
+import 'project_widgets.dart';
 import 'projects_models.dart';
 
 /// Tek bir projenin ayrıntısı: sağlık halkası, öneri cümlesi, kontroller, topic'ler ve
@@ -23,7 +24,6 @@ class ProjectDetailScreen extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final p = project;
     final details = [
-      ?p.language,
       if (p.isPrivate) 'özel',
       '${p.commitCount} commit',
       if (p.daysSincePush != null) 'son push ${p.daysSincePush} gün önce',
@@ -56,6 +56,7 @@ class ProjectDetailScreen extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       StateChip(project: p),
+                      if (p.language != null) LanguageLabel(p.language!, style: muted),
                       Text(details, style: muted),
                     ],
                   ),
@@ -71,37 +72,6 @@ class ProjectDetailScreen extends StatelessWidget {
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Durum etiketi: ikon + yazı (renk anlam taşımaz; durum bir değer yargısı değildir).
-class StateChip extends StatelessWidget {
-  const StateChip({super.key, required this.project});
-  final Project project;
-
-  @override
-  Widget build(BuildContext context) {
-    final icon = switch (project.state) {
-      'aktif' => Icons.bolt,
-      'arsiv' => Icons.inventory_2_outlined,
-      _ => Icons.pause_circle_outline,
-    };
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 4),
-          Text(project.stateLabel, style: Theme.of(context).textTheme.labelSmall),
         ],
       ),
     );
@@ -237,7 +207,7 @@ class _TrendCard extends StatelessWidget {
             if (trend.closed.isNotEmpty)
               line(Icons.check_circle, successColor(context), 'Kapatılan: ${trend.closed.join(', ')}'),
             if (trend.opened.isNotEmpty)
-              line(Icons.cancel, const Color(0xFFEC835A), 'Yeni eksik: ${trend.opened.join(', ')}'),
+              line(Icons.cancel, missingColor, 'Yeni eksik: ${trend.opened.join(', ')}'),
             const SizedBox(height: 8),
             Text('Her senkronda değişen durum kaydedilir; iki senkron arasındaki değişiklik görünmez.', style: muted),
           ],
@@ -323,10 +293,10 @@ class CheckRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (icon, color, word) = switch (check.status) {
-      'ok' => (Icons.check_circle, successColor(context), 'var'),
-      'missing' => (Icons.cancel, const Color(0xFFEC835A), 'eksik'),
-      _ => (Icons.help_outline, theme.colorScheme.onSurfaceVariant, 'bilinmiyor'),
+    final (icon, color) = switch (check.status) {
+      'ok' => (Icons.check_circle, successColor(context)),
+      'missing' => (Icons.cancel, missingColor),
+      _ => (Icons.help_outline, theme.colorScheme.onSurfaceVariant),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -340,7 +310,7 @@ class CheckRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Durum ikonun yanında yazıyla da söylenir (renk tek başına anlam taşımaz).
-                Text('${check.label}: $word'),
+                Text('${check.label}: ${check.statusLabel}'),
                 if (check.hint != null)
                   Text(
                     check.hint!,

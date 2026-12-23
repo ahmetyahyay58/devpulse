@@ -6,6 +6,7 @@ import '../ui/stale_note.dart';
 import '../ai/ai_features.dart';
 import '../overview/charts.dart';
 import 'project_detail_screen.dart';
+import 'project_widgets.dart';
 import 'projects_controller.dart';
 import 'projects_models.dart';
 
@@ -30,6 +31,7 @@ class ProjectsView extends StatefulWidget {
 
 class _ProjectsViewState extends State<ProjectsView> {
   bool _clusters = false;
+  String? _state; // durum süzgeci: null = hepsi, yoksa aktif | durgun | arsiv
   Future<Map<String, dynamic>>? _clusterData;
 
   ProjectsController get controller => widget.controller;
@@ -47,6 +49,30 @@ class _ProjectsViewState extends State<ProjectsView> {
       if (_clusters) _clusterData = controller.api.get('/projects/clusters');
     }),
   );
+
+  /// Durum süzgeci: yalnız listede olan durumlar, kaç repo olduğuyla. Tek durum varsa gösterilmez.
+  Widget _stateFilter(List<Project> all, String? selected) {
+    const states = [('aktif', 'Aktif'), ('durgun', 'Durağan'), ('arsiv', 'Arşiv')];
+    int count(String s) => all.where((p) => p.state == s).length;
+    final present = states.where((s) => count(s.$1) > 0).toList();
+    if (present.length < 2) return const SizedBox.shrink();
+    Widget chip(String label, String? value) => ChoiceChip(
+      label: Text(label),
+      showCheckmark: false,
+      selected: selected == value,
+      onSelected: (_) => setState(() => _state = value),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: Wrap(
+        spacing: 6,
+        children: [
+          chip('Hepsi ${all.length}', null),
+          for (final (key, label) in present) chip('$label ${count(key)}', key),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,8 +94,11 @@ class _ProjectsViewState extends State<ProjectsView> {
           }
           return ListView(padding: tabPadding, children: const [SkeletonList(heights: [170, 92, 92, 92])]);
         }
-        final scored = data.projects.where((p) => p.scored).toList();
-        final unscored = data.projects.where((p) => !p.scored).toList();
+        // Yenilemeden sonra seçili durumda repo kalmadıysa hepsi gösterilir.
+        final state = data.projects.any((p) => p.state == _state) ? _state : null;
+        final shown = data.projects.where((p) => state == null || p.state == state);
+        final scored = shown.where((p) => p.scored).toList();
+        final unscored = shown.where((p) => !p.scored).toList();
         return ListView(
           padding: tabPadding,
           children: [
@@ -91,6 +120,14 @@ class _ProjectsViewState extends State<ProjectsView> {
                       _ClustersSection(future: _clusterData!)
                     else ...[
                       Rise(child: _SummaryCard(data: data)),
+                      _stateFilter(data.projects, state),
+                      if (data.projects.isNotEmpty)
+                        Text(
+                          "Çubuklar: son 12 haftanın commit'leri. İkonlar: README, içeriği, açıklama, lisans, topic.",
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       // Proje kartları sırayla gelir (ilk 8'i kademeli, gerisi birlikte); geniş ekranda iki sütun.
                       const SizedBox(height: 8),
                       TwoColumns(
@@ -174,7 +211,8 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
-/// Listedeki repo kartı: ad, skor, dil/commit, durum etiketi, skor çubuğu. Dokununca detay.
+/// Listedeki repo kartı: ad, durum rozeti, dil, kontrol ikonları, haftalık çubuklar, skor halkası.
+/// Skor yalnız halkada yazar. Dokununca detay.
 class _ProjectCard extends StatelessWidget {
   const _ProjectCard({required this.project, this.owner});
   final Project project;
@@ -187,7 +225,6 @@ class _ProjectCard extends StatelessWidget {
     final p = project;
     final missing = p.missing.length;
     final details = [
-      ?p.language,
       '${p.commitCount} commit',
       if (p.scored) missing == 0 ? 'eksik yok' : '$missing eksik',
     ].join(' · ');
@@ -217,23 +254,20 @@ class _ProjectCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         StateChip(project: p),
+                        if (p.language != null) LanguageLabel(p.language!, style: muted),
                         Text(details, style: muted),
                       ],
                     ),
-                    if (p.scored) ...[
-                      const SizedBox(height: 8),
-                      // Tek değerli ilerleme çubuğu: skoru görselleştirir, sayı yanında yazılıdır.
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        // Sağlık çubuğu dolarak gelir (taşmaz: puanı geçmez).
-                        child: OnEnter(
-                          ms: 900,
-                          delayMs: 150,
-                          builder: (context, t, _) =>
-                              LinearProgressIndicator(value: (p.score ?? 0) / 100 * seg(t, 0, 1), minHeight: 4),
-                        ),
-                      ),
-                    ],
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      children: [
+                        if (p.scored) CheckIcons(checks: p.checks),
+                        if (p.weeklyCommits.isNotEmpty) MiniBars(values: p.weeklyCommits),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -242,10 +276,11 @@ class _ProjectCard extends StatelessWidget {
                 // Küçük halka: detaya geçerken büyüyüp detaydaki halkaya dönüşür (Hero).
                 Hero(
                   tag: p, // proje nesnesinin kendisi: aynı adlı iki repo olsa da etiket çakışmaz
-                  child: ScoreRing(score: p.score ?? 0, size: 30, stroke: 4, showLabel: false),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: ScoreRing(score: p.score ?? 0, size: 48, stroke: 5, compact: true),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Text('${p.score}/100', style: theme.textTheme.titleMedium),
               ],
               const Icon(Icons.chevron_right),
             ],

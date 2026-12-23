@@ -2,6 +2,8 @@ import 'package:devpulse/api/api_client.dart';
 import 'package:devpulse/api/health_api.dart';
 import 'package:devpulse/auth/session_store.dart';
 import 'package:devpulse/overview/charts.dart';
+import 'package:devpulse/projects/project_widgets.dart';
+import 'package:devpulse/projects/projects_models.dart';
 import 'package:devpulse/screens/home_screen.dart';
 import 'package:devpulse/ui/open_link.dart';
 import 'package:flutter/material.dart';
@@ -45,12 +47,44 @@ void main() {
     final second = tester.getTopLeft(find.text('iyi-repo')).dy;
     expect(first, lessThan(second));
 
-    expect(find.text('60/100'), findsOneWidget);
-    expect(find.text('Python · 4 commit · 2 eksik'), findsOneWidget);
+    expect(tester.widgetList<ScoreRing>(find.byType(ScoreRing)).map((r) => r.score), [60, 80]);
+    expect(find.text('Python'), findsNWidgets(3));
+    expect(find.text('4 commit · 2 eksik'), findsOneWidget);
+    expect(find.byTooltip('Topic: eksik'), findsOneWidget); // ikon; yazısı detayda
+    expect(find.byTooltip('Son 12 hafta: 4 commit'), findsNWidgets(2));
     expect(find.text('Aktif'), findsOneWidget);
     expect(find.text('Arşiv'), findsOneWidget);
     expect(find.text('Durağan'), findsOneWidget); // katki-repo
     expect(find.text('Topic: eksik'), findsNothing); // kontroller detayda
+  });
+
+  testWidgets('durum süzgeci: seçilen durumdaki repolar kalır, Hepsi geri getirir', (tester) async {
+    await _openProjects(tester, FakeBackend());
+    await tester.tap(find.text('Arşiv 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('iyi-repo'), findsOneWidget);
+    expect(find.text('eksikli-repo'), findsNothing);
+    expect(find.text('Puanlanmayan repolar'), findsNothing); // boş bölümün başlığı da yok
+    await tester.tap(find.text('Hepsi 3'));
+    await tester.pumpAndSettle();
+    expect(find.text('eksikli-repo'), findsOneWidget);
+  });
+
+  testWidgets('durum rozeti: yeni push dolu alev, eski push çizgi alev, durağan duraklatma', (tester) async {
+    Project p(String state, int days) => Project.fromJson(
+      FakeBackend.project('r', null, const [], state: state)..['days_since_push'] = days,
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Column(children: [
+        StateChip(project: p('aktif', 14)),
+        StateChip(project: p('aktif', 15)),
+        StateChip(project: p('durgun', 200)),
+      ]),
+    ));
+    expect(find.byIcon(Icons.local_fire_department), findsOneWidget);
+    expect(find.byIcon(Icons.local_fire_department_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.pause_circle_filled), findsOneWidget);
+    expect(find.byTooltip('Durağan · son push 200 gün önce'), findsOneWidget);
   });
 
   testWidgets('repoya dokununca detay: halka, öneri, kontroller, topic, 12 hafta', (tester) async {
@@ -138,7 +172,7 @@ void main() {
   testWidgets('puanlanmayan repo gerekçesiyle ayrı listelenir, detayda halka yok', (tester) async {
     await _openProjects(tester, FakeBackend());
     expect(find.text('Puanlanmayan repolar'), findsOneWidget);
-    expect(find.text('Python · 4 commit'), findsOneWidget);
+    expect(find.text('4 commit'), findsOneWidget);
     await tester.tap(find.text('katki-repo'));
     await tester.pumpAndSettle();
     expect(find.text('Puanlanmıyor'), findsOneWidget);

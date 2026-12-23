@@ -236,6 +236,7 @@ class ScoreRing extends StatelessWidget {
     this.percent = false,
     this.stroke = 12,
     this.showLabel = true,
+    this.compact = false,
     this.animate = true,
   });
 
@@ -244,6 +245,7 @@ class ScoreRing extends StatelessWidget {
   final bool percent; // true: ortada "%62" (puan değil, oran); false: "62/100"
   final double stroke; // halka kalınlığı (küçük halkada ince)
   final bool showLabel; // false: yalnız halka (listedeki küçük halka; sayı yanında yazılı)
+  final bool compact; // true: ortada yalnız sayı, küçük yazıyla (listedeki halka)
   final bool animate; // false: dolma animasyonu yok (ör. listeden uçarak gelen halka)
 
   @override
@@ -268,6 +270,8 @@ class ScoreRing extends StatelessWidget {
             CustomPaint(size: Size.square(size), painter: _RingPainter(score / 100, track, stroke)),
           if (!showLabel)
             const SizedBox.shrink()
+          else if (compact)
+            Text('$score', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))
           else if (percent)
             Text('%$score', style: theme.textTheme.headlineSmall)
           else

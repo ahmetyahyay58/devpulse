@@ -1047,6 +1047,24 @@
      "is_coauthored": false
     },
     {
+     "oid": "2b4e89278d8fd13029475335844f00fa71fc813d",
+     "authored_at": "2026-08-31T08:46:00Z",
+     "message": "Bellek sızıntısı giderildi",
+     "additions": 11,
+     "deletions": 1,
+     "changed_files": 7,
+     "is_coauthored": false
+    },
+    {
+     "oid": "9af326d17a5ebe8c94fcb447c16a0a6792e239c3",
+     "authored_at": "2026-08-31T09:21:00Z",
+     "message": "Bellek sızıntısı giderildi",
+     "additions": 5,
+     "deletions": 1,
+     "changed_files": 6,
+     "is_coauthored": false
+    },
+    {
      "oid": "b3dc24a2c3c86b20364c65a60ddc826f662cec92",
      "authored_at": "2026-09-01T11:50:00Z",
      "message": "fix: boş girdide çökme düzeltildi",
@@ -4371,20 +4389,110 @@
      "is_coauthored": false
     },
     {
-     "oid": "2b4e89278d8fd13029475335844f00fa71fc813d",
-     "authored_at": "2026-08-31T08:46:00Z",
-     "message": "Bellek sızıntısı giderildi",
-     "additions": 11,
+     "oid": "4d68ed84bc66493646480932c263888a1f738562",
+     "authored_at": "2026-08-31T13:16:00Z",
+     "message": "test: birim testleri eklendi",
+     "additions": 39,
      "deletions": 1,
+     "changed_files": 1,
+     "is_coauthored": false
+    },
+    {
+     "oid": "d75ad7a8f87cfb5a4b76595c3f6005c326ea8eab",
+     "authored_at": "2026-08-31T13:49:00Z",
+     "message": "fix: bellek sızıntısı giderildi",
+     "additions": 13,
+     "deletions": 4,
+     "changed_files": 2,
+     "is_coauthored": false
+    },
+    {
+     "oid": "0fb417f24b3b52890ef95d634f3af835ada0568a",
+     "authored_at": "2026-08-31T13:54:00Z",
+     "message": "Isimler düzeltildi",
+     "additions": 70,
+     "deletions": 22,
+     "changed_files": 4,
+     "is_coauthored": false
+    },
+    {
+     "oid": "748b09ff44c2c926a6b0515e37bf75a1e252aa4a",
+     "authored_at": "2026-08-31T14:29:00Z",
+     "message": "fix: boş girdide çökme düzeltildi\n\nCo-authored-by: demo-ortak <demo@example.invalid>",
+     "additions": 17,
+     "deletions": 0,
+     "changed_files": 8,
+     "is_coauthored": true
+    },
+    {
+     "oid": "f79cfcc4f5e8979dd7aa58339bbdd1d46eec4e8c",
+     "authored_at": "2026-08-31T15:13:00Z",
+     "message": "Isimler düzeltildi",
+     "additions": 143,
+     "deletions": 34,
+     "changed_files": 1,
+     "is_coauthored": false
+    },
+    {
+     "oid": "d45f9523c3e765cf5ad13fadf1f0710d4670b505",
+     "authored_at": "2026-09-01T06:30:00Z",
+     "message": "Yeni uç nokta eklendi",
+     "additions": 84,
+     "deletions": 21,
+     "changed_files": 6,
+     "is_coauthored": false
+    },
+    {
+     "oid": "36522cb97e50f9654619f326313e4e2bb8b0e76a",
+     "authored_at": "2026-09-01T07:10:00Z",
+     "message": "fix: bellek sızıntısı giderildi",
+     "additions": 7,
+     "deletions": 1,
+     "changed_files": 6,
+     "is_coauthored": false
+    },
+    {
+     "oid": "5e044ae4ea5425718397f6a5ac0d13acc93a9ee0",
+     "authored_at": "2026-09-01T07:36:00Z",
+     "message": "feat: arama özelliği",
+     "additions": 57,
+     "deletions": 3,
+     "changed_files": 4,
+     "is_coauthored": false
+    },
+    {
+     "oid": "670d9e134d3c52e51581b56313ed9df42ea47a88",
+     "authored_at": "2026-09-01T07:51:00Z",
+     "message": "fix: bellek sızıntısı giderildi",
+     "additions": 10,
+     "deletions": 2,
      "changed_files": 7,
      "is_coauthored": false
     },
     {
-     "oid": "9af326d17a5ebe8c94fcb447c16a0a6792e239c3",
-     "authored_at": "2026-08-31T09:21:00Z",
-     "message": "Bellek sızıntısı giderildi",
+     "oid": "05ad7b832a3c3da7f3da1cec228907d35da9784e",
+     "authored_at": "2026-09-01T08:20:00Z",
+     "message": "test: sahte istemci ile test",
+     "additions": 119,
+     "deletions": 20,
+     "changed_files": 6,
+     "is_coauthored": false
+    },
+    {
+     "oid": "75ee0ec0b60ea2115fadf8c0b70c230dfc61fe6d",
+     "authored_at": "2026-09-01T18:45:00Z",
+     "message": "Tarih biçimi hatası",
      "additions": 5,
-     "deletions": 1,
+     "deletions": 2,
+     "changed_files": 6,
+     "is_coauthored": false
+    },
+    {
+     "oid": "5fa8e72070eec2c9419cbd6cd66a47cd98187da2",
+     "authored_at": "2026-09-01T19:03:00Z",
+     "message": "fix: bellek sızıntısı giderildi",
+     "additions": 27,
+     "deletions": 2,
      "changed_files": 6,
      "is_coauthored": false
     },
@@ -4413,6 +4521,42 @@
      "additions": 84,
      "deletions": 30,
      "changed_files": 1,
+     "is_coauthored": false
+    },
+    {
+     "oid": "0a478786f4dd1aa77e5b603afe8d64b84731d2b0",
+     "authored_at": "2026-09-02T12:47:00Z",
+     "message": "Uç durum testi",
+     "additions": 18,
+     "deletions": 0,
+     "changed_files": 2,
+     "is_coauthored": false
+    },
+    {
+     "oid": "25b40163e473f6177b05f1d4754c48656ea31c7e",
+     "authored_at": "2026-09-07T17:03:00Z",
+     "message": "Tarih biçimi hatası",
+     "additions": 9,
+     "deletions": 2,
+     "changed_files": 4,
+     "is_coauthored": false
+    },
+    {
+     "oid": "e35388d7d4462c11ea9eb4aee672c63b8023bdce",
+     "authored_at": "2026-09-07T17:46:00Z",
+     "message": "Yeni uç nokta eklendi",
+     "additions": 122,
+     "deletions": 32,
+     "changed_files": 1,
+     "is_coauthored": false
+    },
+    {
+     "oid": "a2d24a93ea3cfdb76f6ad9291936b67249f2a291",
+     "authored_at": "2026-09-09T12:01:00Z",
+     "message": "test: sahte istemci ile test",
+     "additions": 9,
+     "deletions": 1,
+     "changed_files": 4,
      "is_coauthored": false
     },
     {
@@ -4724,7 +4868,7 @@
    },
    "tools": [],
    "created_at": "2024-11-11T15:25:00Z",
-   "pushed_at": "2026-09-09T12:01:00Z",
+   "pushed_at": "2026-08-03T11:41:00Z",
    "commits": [
     {
      "oid": "4f25d6fe6faa6856be418cbda174c9161781ac32",
@@ -8819,150 +8963,6 @@
      "additions": 71,
      "deletions": 37,
      "changed_files": 3,
-     "is_coauthored": false
-    },
-    {
-     "oid": "4d68ed84bc66493646480932c263888a1f738562",
-     "authored_at": "2026-08-31T13:16:00Z",
-     "message": "test: birim testleri eklendi",
-     "additions": 39,
-     "deletions": 1,
-     "changed_files": 1,
-     "is_coauthored": false
-    },
-    {
-     "oid": "d75ad7a8f87cfb5a4b76595c3f6005c326ea8eab",
-     "authored_at": "2026-08-31T13:49:00Z",
-     "message": "fix: bellek sızıntısı giderildi",
-     "additions": 13,
-     "deletions": 4,
-     "changed_files": 2,
-     "is_coauthored": false
-    },
-    {
-     "oid": "0fb417f24b3b52890ef95d634f3af835ada0568a",
-     "authored_at": "2026-08-31T13:54:00Z",
-     "message": "Isimler düzeltildi",
-     "additions": 70,
-     "deletions": 22,
-     "changed_files": 4,
-     "is_coauthored": false
-    },
-    {
-     "oid": "748b09ff44c2c926a6b0515e37bf75a1e252aa4a",
-     "authored_at": "2026-08-31T14:29:00Z",
-     "message": "fix: boş girdide çökme düzeltildi\n\nCo-authored-by: demo-ortak <demo@example.invalid>",
-     "additions": 17,
-     "deletions": 0,
-     "changed_files": 8,
-     "is_coauthored": true
-    },
-    {
-     "oid": "f79cfcc4f5e8979dd7aa58339bbdd1d46eec4e8c",
-     "authored_at": "2026-08-31T15:13:00Z",
-     "message": "Isimler düzeltildi",
-     "additions": 143,
-     "deletions": 34,
-     "changed_files": 1,
-     "is_coauthored": false
-    },
-    {
-     "oid": "d45f9523c3e765cf5ad13fadf1f0710d4670b505",
-     "authored_at": "2026-09-01T06:30:00Z",
-     "message": "Yeni uç nokta eklendi",
-     "additions": 84,
-     "deletions": 21,
-     "changed_files": 6,
-     "is_coauthored": false
-    },
-    {
-     "oid": "36522cb97e50f9654619f326313e4e2bb8b0e76a",
-     "authored_at": "2026-09-01T07:10:00Z",
-     "message": "fix: bellek sızıntısı giderildi",
-     "additions": 7,
-     "deletions": 1,
-     "changed_files": 6,
-     "is_coauthored": false
-    },
-    {
-     "oid": "5e044ae4ea5425718397f6a5ac0d13acc93a9ee0",
-     "authored_at": "2026-09-01T07:36:00Z",
-     "message": "feat: arama özelliği",
-     "additions": 57,
-     "deletions": 3,
-     "changed_files": 4,
-     "is_coauthored": false
-    },
-    {
-     "oid": "670d9e134d3c52e51581b56313ed9df42ea47a88",
-     "authored_at": "2026-09-01T07:51:00Z",
-     "message": "fix: bellek sızıntısı giderildi",
-     "additions": 10,
-     "deletions": 2,
-     "changed_files": 7,
-     "is_coauthored": false
-    },
-    {
-     "oid": "05ad7b832a3c3da7f3da1cec228907d35da9784e",
-     "authored_at": "2026-09-01T08:20:00Z",
-     "message": "test: sahte istemci ile test",
-     "additions": 119,
-     "deletions": 20,
-     "changed_files": 6,
-     "is_coauthored": false
-    },
-    {
-     "oid": "75ee0ec0b60ea2115fadf8c0b70c230dfc61fe6d",
-     "authored_at": "2026-09-01T18:45:00Z",
-     "message": "Tarih biçimi hatası",
-     "additions": 5,
-     "deletions": 2,
-     "changed_files": 6,
-     "is_coauthored": false
-    },
-    {
-     "oid": "5fa8e72070eec2c9419cbd6cd66a47cd98187da2",
-     "authored_at": "2026-09-01T19:03:00Z",
-     "message": "fix: bellek sızıntısı giderildi",
-     "additions": 27,
-     "deletions": 2,
-     "changed_files": 6,
-     "is_coauthored": false
-    },
-    {
-     "oid": "0a478786f4dd1aa77e5b603afe8d64b84731d2b0",
-     "authored_at": "2026-09-02T12:47:00Z",
-     "message": "Uç durum testi",
-     "additions": 18,
-     "deletions": 0,
-     "changed_files": 2,
-     "is_coauthored": false
-    },
-    {
-     "oid": "25b40163e473f6177b05f1d4754c48656ea31c7e",
-     "authored_at": "2026-09-07T17:03:00Z",
-     "message": "Tarih biçimi hatası",
-     "additions": 9,
-     "deletions": 2,
-     "changed_files": 4,
-     "is_coauthored": false
-    },
-    {
-     "oid": "e35388d7d4462c11ea9eb4aee672c63b8023bdce",
-     "authored_at": "2026-09-07T17:46:00Z",
-     "message": "Yeni uç nokta eklendi",
-     "additions": 122,
-     "deletions": 32,
-     "changed_files": 1,
-     "is_coauthored": false
-    },
-    {
-     "oid": "a2d24a93ea3cfdb76f6ad9291936b67249f2a291",
-     "authored_at": "2026-09-09T12:01:00Z",
-     "message": "test: sahte istemci ile test",
-     "additions": 9,
-     "deletions": 1,
-     "changed_files": 4,
      "is_coauthored": false
     }
    ]

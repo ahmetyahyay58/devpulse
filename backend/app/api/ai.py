@@ -79,6 +79,11 @@ class AskOut(BaseModel):
     facts: dict
 
 
+def _failure(exc: gemini.GeminiError) -> str:
+    """Kullanıcıya görünen sebep; sonundaki kısa kod sorunun yerini söyler (anahtar, kota, bölge)."""
+    return "Yapay zekâ şu an cevap veremedi." + (f" ({exc.code})" if exc.code else "")
+
+
 def _status(user: User) -> StatusOut:
     return StatusOut(
         consent=user.ai_consent_at is not None, consent_at=user.ai_consent_at,
@@ -152,7 +157,7 @@ def ask(body: AskIn, user: User = Depends(current_user)) -> AskOut:
             )
         except gemini.GeminiError as exc:
             log.warning("Gemini kullanılamadı, şablon gösteriliyor: %s", exc)
-            return template("Yapay zekâ şu an cevap veremedi.")
+            return template(_failure(exc))
         log.info("Gemini cevabı (%s): soru %s", used, q.id)
         if len(_cache) >= CACHE_MAX:
             _cache.clear()
@@ -230,7 +235,7 @@ def interview(body: InterviewIn, user: User = Depends(current_user)) -> Intervie
             )
         except gemini.GeminiError as exc:
             log.warning("Gemini kullanılamadı, şablon gösteriliyor: %s", exc)
-            return template("Yapay zekâ şu an cevap veremedi.")
+            return template(_failure(exc))
         if parse_questions(text) is None:
             log.warning("Mülakat sorusu biçimi uymadı (%s), şablon gösteriliyor", used)
             return template("Yapay zekâ cevabı beklenen biçimde değildi.")

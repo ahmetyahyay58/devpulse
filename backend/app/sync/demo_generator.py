@@ -45,7 +45,7 @@ REPOS = [
     ("hava-durumu-api", "Python", True, False, "Şehir bazlı hava durumu servisi", True, "MIT",
      ["fastapi", "weather"], (180, 0), 5),
     ("kisisel-blog", "TypeScript", True, False, "Kişisel blog sitesi", True, None, [], (150, 20), 3),
-    ("algoritma-notlari", "Python", True, False, None, True, None, [], (180, 60), 2),
+    ("algoritma-notlari", "Python", True, False, None, True, None, [], (180, 95), 2),
     ("flutter-sayac", "Dart", True, False, None, False, None, [], (45, 30), 1),
     ("dotfiles", "Shell", True, False, "Geliştirme ortamı ayarları", True, None,
      ["dotfiles", "zsh"], (180, 0), 1),

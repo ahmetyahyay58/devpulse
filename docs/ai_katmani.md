@@ -20,10 +20,14 @@ Kod `backend/app/ai/` bu belgeye uyar; sözleşme değişirse önce burası gün
 ## Sağlayıcı
 - Google Gemini API, ücretsiz katman (geliştirici kararı, 16 Kas 2026). Anahtar `GEMINI_API_KEY`.
   İstek REST ile atılır (`generateContent`, `httpx`); ek SDK yok.
-- Model: ana `gemini-flash-lite-latest`, yedek `gemini-flash-latest` (`GEMINI_MODEL`,
+- Model: ana `gemini-flash-lite-latest`, yedek `gemini-3.1-flash-lite` (`GEMINI_MODEL`,
   `GEMINI_FALLBACK_MODEL`). Seçim ölçüme dayanır (16 Kas): Flash "yoğun talep" diyerek 503 ve
-  zaman aşımı verdi, Lite 1,3-3,2 sn'de cevap verdi. Yedeğe yalnızca yoğunluk (503), kota (429) ya
-  da zaman aşımında (12 sn) bir kez geçilir; geçersiz anahtar gibi hatalarda doğrudan şablon.
+  zaman aşımı verdi, Lite 1,3-3,2 sn'de cevap verdi. Yedek 23 Ara'da değişti: `gemini-flash-latest`
+  7 sn, 34 sn ve 60 sn üstü sürdü (12 sn sınırında işe yaramaz), 3.1 Flash-Lite 0,8-1,4 sn (3'er
+  deneme). Yedeğe yalnızca yoğunluk (5xx), kota (429), kaldırılmış model (404) ya da zaman aşımında
+  (12 sn) bir kez geçilir; geçersiz anahtar gibi hatalarda doğrudan şablon.
+- Hata olunca Google'ın kısa hata kodu loga ve şablon sebebinin sonuna yazılır (ör. "400
+  API_KEY_INVALID"); Google'ın açıklama metni yalnız sunucu logundadır, anahtar hiçbirinde yazmaz.
 - Ücretsiz katman koşulu: Google, ücretsiz kotada gönderilen içeriği ve cevapları ürünlerini
   geliştirmek için kullanabilir, insan inceleyiciler okuyabilir. Bu yüzden zaten yalnız toplu
   sayılar gönderilir; aydınlatma metni bunu açıkça yazar.

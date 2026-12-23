@@ -32,9 +32,21 @@ SYSTEM = (
 class GeminiError(Exception):
     """Ağ hatası, kota (429), geçersiz anahtar ya da kullanılamaz cevap."""
 
-    def __init__(self, message: str, retryable: bool = False):
+    def __init__(self, message: str, retryable: bool = False, code: str = ""):
         super().__init__(message)
         self.retryable = retryable  # yoğunluk/kota/zaman aşımı: başka modelle denemeye değer
+        self.code = code  # kısa sebep kodu (ör. "400 API_KEY_INVALID"); kullanıcıya gösterilebilir
+
+
+def _google_error(r: httpx.Response) -> tuple[str, str]:
+    """Google'ın hata gövdesinden (kısa kod, açıklama). Kod: "400 API_KEY_INVALID" gibi."""
+    try:
+        err = r.json().get("error") or {}
+        reasons = [d["reason"] for d in err.get("details", []) if d.get("reason")]
+        name = reasons[0] if reasons else err.get("status", "")
+        return f"{r.status_code} {name}".strip(), str(err.get("message", ""))[:200]
+    except (ValueError, AttributeError, TypeError):
+        return str(r.status_code), ""
 
 
 def generate(prompt: str, *, api_key: str, model: str, transport: httpx.BaseTransport | None = None,
@@ -49,11 +61,13 @@ def generate(prompt: str, *, api_key: str, model: str, transport: httpx.BaseTran
         with httpx.Client(timeout=12, transport=transport) as http:
             r = http.post(URL.format(model=model), json=body, headers={"x-goog-api-key": api_key})
     except httpx.HTTPError as exc:
-        raise GeminiError(f"bağlantı hatası: {type(exc).__name__}", retryable=True) from exc
-    if r.status_code in (429, 503):
-        raise GeminiError(f"kota doldu ya da model yoğun ({r.status_code})", retryable=True)
+        raise GeminiError(f"bağlantı hatası: {type(exc).__name__}", retryable=True, code="bağlantı") from exc
     if r.status_code != 200:
-        raise GeminiError(f"HTTP {r.status_code}")
+        code, detail = _google_error(r)
+        # 429 kota, 5xx yoğunluk, 404 model kaldırılmış: başka modelle denemeye değer.
+        # 400/403 (anahtar, bölge) her modelde aynı sonucu verir.
+        retryable = r.status_code in (404, 429) or r.status_code >= 500
+        raise GeminiError(f"HTTP {code}: {detail}", retryable=retryable, code=code)
     try:
         parts = r.json()["candidates"][0]["content"]["parts"]
         text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()

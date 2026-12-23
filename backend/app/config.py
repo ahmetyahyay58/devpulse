@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     # Lite: ölçümde hızlı ve erişilebilir (16 Kas: flash-latest 503 "yoğun talep" döndü). Ana model
     # yoğun/kotasız/zaman aşımlıysa bir kez yedeğe düşülür (docs/ai_katmani.md).
     gemini_model: str = "gemini-flash-lite-latest"
-    gemini_fallback_model: str | None = "gemini-flash-latest"
+    gemini_fallback_model: str | None = "gemini-3.1-flash-lite"
 
 
 settings = Settings()

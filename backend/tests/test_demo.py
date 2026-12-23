@@ -75,8 +75,12 @@ def test_generated_demo_shows_every_project_state():
         primary_language=r["primary_language"], description=r["description"],
         has_readme=r["has_readme"], license_spdx=r["license_spdx"], topics=r["topics"],
         pushed_at=datetime.fromisoformat(r["pushed_at"]), commit_count=len(r["commits"]),
+        is_archived=r["is_archived"],
     ) for r in DATA["repos"]]
     out = build_projects(facts, now)
+    states = {p.name: p.state for p in out.projects}
+    assert set(states.values()) == {"aktif", "durgun", "arsiv"}
+    assert states["algoritma-notlari"] == "durgun"
     scores = {p.name: p.score for p in out.projects}
     assert scores["hava-durumu-api"] == 100
     assert scores["flutter-sayac"] == 0

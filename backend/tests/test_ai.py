@@ -159,6 +159,17 @@ def test_bad_key_does_not_try_second_model(api, synced, fake):
     assert len(fake.requests) == 1
 
 
+def test_failure_reason_carries_google_error_code_but_not_its_message(api, synced, monkeypatch):
+    error = {"code": 400, "status": "INVALID_ARGUMENT", "message": "API key not valid. gizli ayrıntı",
+             "details": [{"reason": "API_KEY_INVALID"}]}
+    monkeypatch.setattr(ai, "transport", httpx.MockTransport(lambda r: httpx.Response(400, json={"error": error})))
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    ai._cache.clear()
+    consent(api, synced)
+    reason = api.post("/ai/ask", json={"question": "ozet"}, headers=synced).json()["reason"]
+    assert reason == "Yapay zekâ şu an cevap veremedi. (400 API_KEY_INVALID)"
+
+
 def test_question_sends_only_related_numbers(api, synced, fake):
     consent(api, synced)
     body = api.post("/ai/ask", json={"question": "neden_ritim"}, headers=synced).json()

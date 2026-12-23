@@ -31,7 +31,7 @@ class CollaborationView extends StatelessWidget {
                 ])
               : const SkeletonList(heights: [180]);
         } else {
-          body = MetricCard(title: 'İşbirliği', section: c, body: _details(context, c));
+          body = MetricCard(title: 'İşbirliği', section: c, body: _details(context, c), notes: _notes);
         }
         return ListView(padding: tabPadding, children: [
           Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: contentMaxWidth(context)), child: body)),
@@ -39,6 +39,15 @@ class CollaborationView extends StatelessWidget {
       },
     );
   }
+
+  /// Yönteme ait açıklamalar: kartta yer kaplamasın diye "Nasıl hesaplandı?" içinde.
+  static const _notes = [
+    "Kendi repona açtığın PR'ları çoğunlukla kendin merge edersin; bu yüzden oranı yüksek görünür.",
+    "Başkalarının repolarındaki commit'ler yalnız GitHub'ın katkı listesindeki repoların varsayılan "
+        "dalından gelir; başka dala atılıp birleştirilmemiş ya da ortak yazar olduğun commit'ler sayılmaz.",
+    "Aylık grafikte PR'ın ayı merge edildiği aydır. Soluk çubuklarda medyan tek PR'a dayanabilir. "
+        "Aylar ve yıllar UTC'ye göredir (GitHub öyle verir).",
+  ];
 
   /// "%67" ya da "-"; süre 48 saatten kısaysa saat, değilse gün (ondalık virgül).
   static String rate(Object? r) => r == null ? '-' : '%${((r as num) * 100).round()}';
@@ -101,10 +110,7 @@ class CollaborationView extends StatelessWidget {
         key(_othersColor, 'Başkalarının repoları'),
       ]),
       const SizedBox(height: 4),
-      Text("Betimleyicidir; payın yüksek ya da düşük olması iyi ya da kötü değildir. Başkalarının "
-          "repolarındaki commit'ler yalnız GitHub'ın katkı listesindeki repoların varsayılan dalından "
-          "gelir; başka dala atılıp birleştirilmemiş ya da ortak yazar olduğun commit'ler sayılmaz.",
-          style: muted),
+      Text('Payın yüksek ya da düşük olması iyi ya da kötü değildir.', style: muted),
     ];
   }
 
@@ -136,8 +142,7 @@ class CollaborationView extends StatelessWidget {
         },
       ),
       const SizedBox(height: 4),
-      Text("PR'ın ayı merge edildiği aydır. Boş ay: o ay merge yok. Soluk çubuk: 3'ten az PR, "
-          "medyan tek PR'a dayanabilir. Aylar UTC'ye göredir.", style: muted),
+      Text("Boş ay: merge yok. Soluk çubuk: 3'ten az PR.", style: muted),
     ];
   }
 
@@ -183,8 +188,7 @@ class CollaborationView extends StatelessWidget {
         row(['Merge süresi (medyan)', duration(others['median_merge_hours']), duration(own['median_merge_hours'])]),
       ]),
       const SizedBox(height: 6),
-      Text('Kendi repona açtığın PR\'ları çoğunlukla kendin merge edersin; bu yüzden oranı yüksek görünür. '
-          'İşbirliğini asıl başkasının reposu sütunu gösterir.', style: muted),
+      Text('İşbirliğini asıl başkasının reposu sütunu gösterir.', style: muted),
       ..._balance(context, c),
       if (c.sufficiency != Sufficiency.none) ..._monthly(context, c),
       if (years.isNotEmpty) ...[
@@ -195,7 +199,7 @@ class CollaborationView extends StatelessWidget {
           for (final y in years.reversed) row(['${y['year']}', '${y['prs']}', '${y['reviews']}']),
         ]),
         const SizedBox(height: 4),
-        Text('Bu yıl ${c.raw['reviews_this_year']} kod incelemesi. Yıllar UTC\'ye göredir (GitHub öyle verir).',
+        Text('Bu yıl ${c.raw['reviews_this_year']} kod incelemesi.',
             style: muted),
       ],
       const SizedBox(height: 8),

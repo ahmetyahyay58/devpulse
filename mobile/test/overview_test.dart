@@ -52,6 +52,7 @@ void main() {
             .evaluate()
             .map((e) => (e.widget as RichText).text.toPlainText())
             .where((t) => t != label)
+            .where((t) => t.runes.length != 1 || t.runes.first < 0xE000) // simge yazı tipi karakteri değil
             .toList();
         if (values.length == 1) return values.single;
       }

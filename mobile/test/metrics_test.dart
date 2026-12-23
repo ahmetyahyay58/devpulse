@@ -45,6 +45,8 @@ void main() {
     await _openMetrics(tester, FakeBackend());
     expect(find.text('Metrikler'), findsOneWidget);
     expect(find.text('Güncel seri'), findsOneWidget);
+    expect(find.text('7 gün'), findsOneWidget); // öne çıkan sayı; satır olarak tekrarlanmaz
+    expect(find.text('2 evre'), findsOneWidget);
     expect(find.textContaining('en uzun serin 7 gün'), findsOneWidget);
     expect(find.text('Ritim'), findsOneWidget);
     expect(find.text('Oturum ve yoğunluk'), findsOneWidget);

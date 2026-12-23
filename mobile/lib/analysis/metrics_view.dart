@@ -89,10 +89,10 @@ class MetricsView extends StatelessWidget {
       title: 'Süreklilik',
       section: s,
       whyId: 'neden_sureklilik',
+      headline: ('${s.raw['longest_streak']} gün', 'en uzun seri'),
       body: Column(
         children: [
           StatRow('Güncel seri', '${s.raw['current_streak']} gün'),
-          StatRow('En uzun seri', '${s.raw['longest_streak']} gün'),
           StatRow('Son 90 günde aktif gün', ratio == null ? '-' : '%${(ratio * 100).round()}'),
         ],
       ),
@@ -103,6 +103,10 @@ class MetricsView extends StatelessWidget {
     title: 'Ritim',
     section: o.rhythm,
     whyId: 'neden_ritim',
+    headline: switch (o.rhythm.raw['peak_hour']) {
+      final int h => ('${h.toString().padLeft(2, '0')}:00', 'en yoğun saat'),
+      _ => null,
+    },
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -135,11 +139,13 @@ class MetricsView extends StatelessWidget {
     return MetricCard(
       title: 'Oturum ve yoğunluk',
       whyId: 'neden_oturum',
+      headline: s.raw['session_minutes'] == null
+          ? null
+          : (fmt(s.raw['session_minutes'], ' dk'), 'oturum süresi (medyan)'),
       section: s,
       body: Column(
         children: [
           StatRow('Oturum sayısı', '${s.raw['count']}'),
-          StatRow('Oturum süresi (medyan)', fmt(s.raw['session_minutes'], ' dk')),
           StatRow('En uzun oturum', longest),
           StatRow('Oturumların en sık başladığı saat', hour == null ? '-' : '${two(hour)}:00-${two(hour)}:59'),
           StatRow('Oturum başına commit (medyan)', fmt(s.raw['commits_per_session'])),
@@ -155,6 +161,7 @@ class MetricsView extends StatelessWidget {
     return MetricCard(
       title: 'Olağan dışı günler',
       section: s,
+      headline: flagged.isEmpty ? null : ('${flagged.length} gün', 'alışkanlığının dışında yoğun'),
       // İşaretlenen gün yoksa gövde boş: özet cümle durumu zaten söyler.
       body: flagged.isEmpty
           ? null
@@ -207,6 +214,7 @@ class ChangePointsCard extends StatelessWidget {
     return MetricCard(
       title: 'Değişim noktaları',
       section: section,
+      headline: ('${phases.length} evre', 'son ${weeks.length} haftada'),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

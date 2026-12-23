@@ -5,6 +5,7 @@ import '../ui/stale_note.dart';
 
 import '../ai/ai_features.dart';
 import '../overview/charts.dart';
+import '../overview/metric_card.dart';
 import 'project_detail_screen.dart';
 import 'project_widgets.dart';
 import 'projects_controller.dart';
@@ -172,10 +173,7 @@ class _SummaryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Proje sağlığı', style: theme.textTheme.titleLarge),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: WhyButton(questionId: 'neden_proje'),
-            ),
+            const SizedBox(height: 8),
             Text(data.summary),
             if (data.scoredCount > 0) ...[
               const SizedBox(height: 12),
@@ -195,15 +193,8 @@ class _SummaryCard extends StatelessWidget {
                     ),
                   ),
             ],
-            Theme(
-              data: theme.copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(bottom: 12),
-                title: Text('Nasıl hesaplandı?', style: theme.textTheme.bodySmall),
-                children: [Text(data.how, style: theme.textTheme.bodySmall)],
-              ),
-            ),
+            const SizedBox(height: 4),
+            HowSection(how: data.how, whyId: 'neden_proje'),
           ],
         ),
       ),

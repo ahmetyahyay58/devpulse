@@ -59,17 +59,22 @@ class _TypeRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
-          // Lejant işareti: halkadaki dilimin rengi.
+          // Lejant işareti: halkadaki dilimin rengi, içinde türün simgesi.
           Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(color: _colorOf(type), borderRadius: BorderRadius.circular(3)),
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(color: _colorOf(type), borderRadius: BorderRadius.circular(8)),
+            child: Icon(_iconOf(type), size: 15, color: Colors.white),
           ),
-          const SizedBox(width: 10),
-          Expanded(child: Text(type['label_tr'] as String)),
-          const SizedBox(width: 8), // uzun tür adı sayıya yapışmasın
-          Text('${type['count']} · %${(share * 100).round()}',
-              style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(width: 8),
+          // Dar ekranda ve büyük yazıda sayı alt satıra geçer (taşmaz).
+          Expanded(
+            child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
+              Text(type['label_tr'] as String),
+              Text('${type['count']} · %${(share * 100).round()}',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            ]),
+          ),
           const Icon(Icons.chevron_right, size: 18),
         ]),
       ),
@@ -109,6 +114,16 @@ class _TypeRow extends StatelessWidget {
     );
   }
 }
+
+/// Türün sabit simgesi.
+IconData _iconOf(Map<String, dynamic> type) => switch (type['label']) {
+  'feat' => Icons.add_circle_outline,
+  'fix' => Icons.bug_report_outlined,
+  'docs' => Icons.menu_book_outlined,
+  'bakim' => Icons.build_outlined,
+  'test' => Icons.science_outlined,
+  _ => Icons.more_horiz,
+};
 
 /// Türün sabit rengi; bilinmeyen bir tür gelirse nötr gri.
 Color _colorOf(Map<String, dynamic> type) => ChartColors.types[type['label']] ?? Colors.grey;

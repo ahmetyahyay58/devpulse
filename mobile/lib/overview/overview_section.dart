@@ -6,6 +6,7 @@ import '../ui/responsive.dart';
 import '../ui/theme_settings.dart';
 import 'charts.dart';
 import 'commit_types_card.dart';
+import 'metric_card.dart';
 import 'overview_controller.dart';
 import 'overview_models.dart';
 
@@ -104,7 +105,7 @@ class _KpiGrid extends StatelessWidget {
     // Her kutu sırayla yükselir, sayı 0'dan sayarak gelir, basınca hafifçe küçülür.
     // Senkron sonrası: eski değerden yenisine sayar, yanında fark ("+12" / "−3") görünür.
     var order = 0;
-    Widget tile(String label, Object? value, [String unit = '', String? key, List<int>? spark]) {
+    Widget tile(String label, Object? value, IconData icon, Color color, [String unit = '', String? key, List<int>? spark]) {
       final i = order++;
       final before = key == null ? null : previous?[key];
       final delta = value is int && before != null ? value - before : 0;
@@ -119,8 +120,9 @@ class _KpiGrid extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (value is int)
-                      Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: value is int
+                      ? Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                         CountUp(
                           value: value,
                           from: before ?? 0,
@@ -131,11 +133,13 @@ class _KpiGrid extends StatelessWidget {
                         ),
                         if (delta != 0) DeltaChip(delta: delta, color: mintColor(context)),
                       ])
-                    else
-                      Text.rich(TextSpan(children: [
+                      : Text.rich(TextSpan(children: [
                         TextSpan(text: '${value ?? '-'}', style: theme.textTheme.headlineSmall),
                         if (unit.isNotEmpty) TextSpan(text: ' $unit', style: theme.textTheme.bodyMedium),
-                      ])),
+                      ]))),
+                      // Simge yalnız kutuları ayırt ettirir; anlamı etiket söyler.
+                      IconTile(icon: icon, color: color),
+                    ]),
                     Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                     if (spark != null && spark.length >= 2) ...[const SizedBox(height: 4), Sparkline(values: spark)],
                   ],
@@ -152,10 +156,10 @@ class _KpiGrid extends StatelessWidget {
       children: [
         // Telefonda 2x2, geniş ekranda tek sıra.
         ...() {
-          final total = tile('Toplam commit', kpi['total_commits'], '', 'total_commits', weeklyCommits);
-          final active = tile('Aktif gün', kpi['active_days'], '', 'active_days');
-          final streak = tile('En uzun seri', longestStreak, 'gün');
-          final repos = tile('Repo', kpi['repos'], '', 'repos');
+          final total = tile('Toplam commit', kpi['total_commits'], Icons.commit, const Color(0xFF7C6CF2), '', 'total_commits', weeklyCommits);
+          final active = tile('Aktif gün', kpi['active_days'], Icons.event_available, const Color(0xFF2F9BD8), '', 'active_days');
+          final streak = tile('En uzun seri', longestStreak, Icons.timeline, const Color(0xFFD9609A), 'gün');
+          final repos = tile('Repo', kpi['repos'], Icons.folder_copy_outlined, const Color(0xFF1FA391), '', 'repos');
           const gap = SizedBox(width: 8);
           if (isWide(context)) {
             return [

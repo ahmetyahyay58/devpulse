@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     # yoğun/kotasız/zaman aşımlıysa bir kez yedeğe düşülür (docs/ai_katmani.md).
     gemini_model: str = "gemini-flash-lite-latest"
     gemini_fallback_model: str | None = "gemini-3.1-flash-lite"
+    # Günlük sınırlar (AI_DAILY_LIMIT vb. ortam değişkeniyle değişir). Demo hesabı ortak: daha yüksek.
+    ai_daily_limit: int = 20
+    ai_daily_limit_demo: int = 100
+    ai_daily_limit_total: int = 500  # bütün kullanıcıların toplamı; Google kotasını korur
 
 
 settings = Settings()

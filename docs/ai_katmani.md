@@ -34,6 +34,27 @@ Kod `backend/app/ai/` bu belgeye uyar; sözleşme değişirse önce burası gün
 - Kota düşüktür (dakikada birkaç istek). Aynı kullanıcı, aynı soru ve aynı sayılar için cevap
   sunucu belleğinde saklanır (önbellek; sunucu yeniden başlayınca boşalır, diske yazılmaz).
 
+## Günlük sınır (23 Ara 2026)
+Google'ın ücretsiz kotası ortaktır; tek bir kullanıcı onu bitirmesin diye yeni cevaplar sayılır
+(`app/ai/limits.py`).
+
+| Sınır | Varsayılan | Ortam değişkeni |
+|---|---|---|
+| Kullanıcı başına | günde 20 | `AI_DAILY_LIMIT` |
+| Demo hesabı (herkes ortak kullanır) | günde 100 | `AI_DAILY_LIMIT_DEMO` |
+| Bütün kullanıcılar toplamı | günde 500 | `AI_DAILY_LIMIT_TOTAL` |
+
+- **Ne sayılır:** Google'dan gelen her yeni cevap (hazır sorular, "Neden?", ipucu ve mülakat koçu
+  aynı haktan yer). Önbellekten gelen cevap sayılmaz; hak bitince de gösterilir. Google cevap
+  vermezse hak geri verilir. Cevap gelip denetimden geçmezse hak kullanılmış sayılır (kota harcandı).
+- **Gün:** Türkiye saatiyle gece yarısı yenilenir (herkes için aynı).
+- **Hak bitince:** şablon cümle ve "Bugünkü yapay zekâ hakkın doldu, yarın yenilenir." Son 5 hakta
+  uygulama kalan sayıyı yazar. Toplam sınır dolarsa sebep ayrı yazılır.
+- **Saklanan:** yalnız `users.ai_day` ve `users.ai_count` (gün ve adet). Hangi sorunun sorulduğu ve
+  cevap saklanmaz. Sunucu belleği uyuyunca silindiği için sayaç veritabanındadır.
+- Toplam sınır, `users` satırlarındaki o günkü adetlerin toplamıdır; hesabını silenin adedi düşer ve
+  aynı anda gelen birkaç istek sınırı az aşabilir. Asıl güvence Google'ın kendi kotasıdır (429).
+
 ## Giden sayılar (`facts`)
 Hepsi var olan metriklerden okunur (tanımlar `docs/metrikler.md`). Yüzdeler tam sayıya yuvarlanır.
 Her grubun güven durumu (`yetersiz` / `dusuk` / `normal`) da gider; istem "yetersiz" konuda yorum

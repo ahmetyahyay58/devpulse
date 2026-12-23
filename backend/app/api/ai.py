@@ -8,6 +8,7 @@ POST /ai/interview mülakat koçu: seçilen proje için 3 soru (Gemini ya da şa
 """
 import json
 import logging
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo
@@ -18,7 +19,7 @@ from pydantic import BaseModel
 
 from sqlalchemy import select
 
-from app.ai import gemini
+from app.ai import gemini, limits
 from app.ai.facts import Context, build_facts
 from app.ai.interview import (SYSTEM_INTERVIEW, ProjectFacts, evidence, interview_facts, parse_questions,
                               template_questions)
@@ -55,6 +56,8 @@ class StatusOut(BaseModel):
     provider: str
     model: str
     questions: list[QuestionOut]
+    remaining: int  # bugün kalan yapay zekâ hakkı
+    daily_limit: int
 
 
 class ConsentIn(BaseModel):
@@ -77,6 +80,7 @@ class AskOut(BaseModel):
     source: Literal["llm", "sablon"]
     reason: str | None  # şablonsa neden (onay yok, anahtar yok, kota doldu...)
     facts: dict
+    remaining: int  # bugün kalan yapay zekâ hakkı
 
 
 def _failure(exc: gemini.GeminiError) -> str:
@@ -84,11 +88,53 @@ def _failure(exc: gemini.GeminiError) -> str:
     return "Yapay zekâ şu an cevap veremedi." + (f" ({exc.code})" if exc.code else "")
 
 
+class NoAnswer(Exception):
+    """Yapay zekâ cevabı kullanılamadı; metni kullanıcıya görünen sebeptir."""
+
+
+def _llm(user: User, cache_id: str, data: dict, prompt: str, check: Callable[[str], str | None], **kw) -> str:
+    """Tek LLM yolu: anahtar -> onay -> önbellek -> günlük sınır -> Gemini -> denetim.
+
+    `check` cevaptaki sorunu (ya da None) döner. Google cevap verdiyse hak kullanılmış sayılır;
+    hiç cevap gelmediyse (ağ, kota, anahtar) geri verilir.
+    """
+    # Önce anahtar: anahtar yoksa kullanıcıya onay hiç sorulmaz, sebep "onay yok" olmamalı.
+    if not settings.gemini_api_key:
+        raise NoAnswer("Sunucuda yapay zekâ anahtarı tanımlı değil.")
+    if user.ai_consent_at is None:
+        raise NoAnswer("Yapay zekâ yorumlarına onay vermedin.")
+    key = (user.id, cache_id, json.dumps(data, sort_keys=True))
+    if key in _cache:
+        return _cache[key]
+    slot = limits.reserve(user)
+    if slot.refused:
+        raise NoAnswer(slot.refused)
+    try:
+        answer, used = gemini.generate_with_fallback(
+            prompt, api_key=settings.gemini_api_key,
+            models=[settings.gemini_model, settings.gemini_fallback_model or ""], transport=transport, **kw,
+        )
+    except gemini.GeminiError as exc:
+        slot.refund()
+        log.warning("Gemini kullanılamadı, şablon gösteriliyor: %s", exc)
+        raise NoAnswer(_failure(exc)) from exc
+    problem = check(answer)
+    if problem:
+        log.warning("Gemini cevabı reddedildi (%s, %s): %s", used, cache_id, problem)
+        raise NoAnswer(problem)
+    log.info("Gemini cevabı (%s): %s", used, cache_id)
+    if len(_cache) >= CACHE_MAX:
+        _cache.clear()
+    _cache[key] = answer
+    return answer
+
+
 def _status(user: User) -> StatusOut:
     return StatusOut(
         consent=user.ai_consent_at is not None, consent_at=user.ai_consent_at,
         llm_ready=bool(settings.gemini_api_key), provider="Google Gemini", model=settings.gemini_model,
         questions=[QuestionOut(id=q.id, kind=q.kind, text=q.text) for q in QUESTIONS],
+        remaining=limits.remaining(user.id), daily_limit=limits.limit_for(user),
     )
 
 
@@ -137,32 +183,12 @@ def ask(body: AskIn, user: User = Depends(current_user)) -> AskOut:
     if q.keys is not None:  # yalnızca bu soruyla ilgili sayılar gider (ve "Giden veri"de görünür)
         data = {k: data[k] for k in q.keys}
 
-    def template(reason: str) -> AskOut:
-        return AskOut(question_id=q.id, question=q.text, answer=q.template(ctx), source="sablon",
-                      reason=reason, facts=data)
-
-    # Önce anahtar: anahtar yoksa kullanıcıya onay hiç sorulmaz, sebep "onay yok" olmamalı.
-    if not settings.gemini_api_key:
-        return template("Sunucuda yapay zekâ anahtarı tanımlı değil.")
-    if user.ai_consent_at is None:
-        return template("Yapay zekâ yorumlarına onay vermedin.")
-
-    key = (user.id, q.id, json.dumps(data, sort_keys=True))
-    answer = _cache.get(key)
-    if answer is None:
-        try:
-            answer, used = gemini.generate_with_fallback(
-                prompt_for(q.text, data), api_key=settings.gemini_api_key,
-                models=[settings.gemini_model, settings.gemini_fallback_model or ""], transport=transport,
-            )
-        except gemini.GeminiError as exc:
-            log.warning("Gemini kullanılamadı, şablon gösteriliyor: %s", exc)
-            return template(_failure(exc))
-        log.info("Gemini cevabı (%s): soru %s", used, q.id)
-        if len(_cache) >= CACHE_MAX:
-            _cache.clear()
-        _cache[key] = answer
-    return AskOut(question_id=q.id, question=q.text, answer=answer, source="llm", reason=None, facts=data)
+    try:
+        answer, source, reason = _llm(user, q.id, data, prompt_for(q.text, data), lambda _: None), "llm", None
+    except NoAnswer as exc:
+        answer, source, reason = q.template(ctx), "sablon", str(exc)
+    return AskOut(question_id=q.id, question=q.text, answer=answer, source=source, reason=reason, facts=data,
+                  remaining=limits.remaining(user.id))
 
 
 class InterviewIn(BaseModel):
@@ -176,6 +202,7 @@ class InterviewOut(BaseModel):
     source: Literal["llm", "sablon"]
     reason: str | None
     facts: dict  # LLM'e giden (ya da gidecek olan) sayılar
+    remaining: int
 
 
 def _project_facts(user: User, node_id: str) -> tuple[ProjectFacts, list[CommitText]]:
@@ -212,36 +239,15 @@ def interview(body: InterviewIn, user: User = Depends(current_user)) -> Intervie
     pf, commits = _project_facts(user, node_id)
     types = build_commit_types(commits)
     data = interview_facts(pf, types)
-    tips = evidence(pf, types)
+    def check(text: str) -> str | None:
+        return None if parse_questions(text) else "Yapay zekâ cevabı beklenen biçimde değildi."
 
-    def template(reason: str) -> InterviewOut:
-        return InterviewOut(project_id=body.project_id, questions=template_questions(pf, types), evidence=tips,
-                            source="sablon", reason=reason, facts=data)
-
-    if not settings.gemini_api_key:
-        return template("Sunucuda yapay zekâ anahtarı tanımlı değil.")
-    if user.ai_consent_at is None:
-        return template("Yapay zekâ yorumlarına onay vermedin.")
-
-    key = (user.id, "interview", json.dumps(data, sort_keys=True))
-    answer = _cache.get(key)
-    if answer is None:
-        try:
-            text, used = gemini.generate_with_fallback(
-                f"Sayılar (JSON): {json.dumps(data, ensure_ascii=False, sort_keys=True)}",
-                api_key=settings.gemini_api_key,
-                models=[settings.gemini_model, settings.gemini_fallback_model or ""], transport=transport,
-                system=SYSTEM_INTERVIEW, max_chars=800,
-            )
-        except gemini.GeminiError as exc:
-            log.warning("Gemini kullanılamadı, şablon gösteriliyor: %s", exc)
-            return template(_failure(exc))
-        if parse_questions(text) is None:
-            log.warning("Mülakat sorusu biçimi uymadı (%s), şablon gösteriliyor", used)
-            return template("Yapay zekâ cevabı beklenen biçimde değildi.")
-        answer = text
-        if len(_cache) >= CACHE_MAX:
-            _cache.clear()
-        _cache[key] = answer
-    return InterviewOut(project_id=body.project_id, questions=parse_questions(answer), evidence=tips,
-                        source="llm", reason=None, facts=data)
+    try:
+        text = _llm(user, "interview", data,
+                    f"Sayılar (JSON): {json.dumps(data, ensure_ascii=False, sort_keys=True)}",
+                    check, system=SYSTEM_INTERVIEW, max_chars=800)
+        questions, source, reason = parse_questions(text), "llm", None
+    except NoAnswer as exc:
+        questions, source, reason = template_questions(pf, types), "sablon", str(exc)
+    return InterviewOut(project_id=body.project_id, questions=questions, evidence=evidence(pf, types),
+                        source=source, reason=reason, facts=data, remaining=limits.remaining(user.id))

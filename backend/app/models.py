@@ -42,6 +42,9 @@ class User(Base):
     last_active_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # AI yorumu onayı (docs/ai_katmani.md): boşsa sunucu LLM'e hiç istek atmaz.
     ai_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Günlük AI sınırı (app/ai/limits.py): son kullanılan gün ve o günkü adet; soru metni tutulmaz.
+    ai_day: Mapped[date | None] = mapped_column(Date)
+    ai_count: Mapped[int] = mapped_column(Integer, server_default="0", default=0)
 
     repos: Mapped[list["Repo"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     sync_jobs: Mapped[list["SyncJob"]] = relationship(back_populates="user", cascade="all, delete-orphan")

@@ -33,6 +33,16 @@ class Context:
     year: YearCompareOut
 
 
+def _hour_range(hour: int | None) -> str | None:
+    """10 -> "10:00-10:59 arası": yalın "10" cevapta "saat 10'da" diye tek an gibi yazılıyordu."""
+    return None if hour is None else f"{hour:02d}:00-{hour:02d}:59 arası"
+
+
+def _plain(value: float | None) -> float | int | None:
+    """2.0 -> 2: cevapta "2.0 commit" yazılmasın."""
+    return int(value) if value is not None and value == int(value) else value
+
+
 def _pct(share: float | None) -> int | None:
     return None if share is None else round(share * 100)
 
@@ -47,12 +57,12 @@ def build_facts(ctx: Context) -> dict:
         "guncel_seri_gun": ov.continuity.current_streak,
         "en_uzun_seri_gun": ov.continuity.longest_streak,
         "sureklilik_guveni": ov.continuity.sufficiency.value,
-        "en_yogun_saat": ov.rhythm.peak_hour,
+        "en_yogun_saat": _hour_range(ov.rhythm.peak_hour),
         "gece_payi_yuzde": _pct(ov.rhythm.night_share),
         "hafta_sonu_payi_yuzde": _pct(ov.rhythm.weekend_share),
         "ritim_guveni": ov.rhythm.sufficiency.value,
         "oturum_sayisi": ov.sessions.count,
-        "oturum_basi_commit": ov.sessions.commits_per_session,
+        "oturum_basi_commit": _plain(ov.sessions.commits_per_session),
         "ortalama_oturum_dk": None if ov.sessions.session_minutes is None else round(ov.sessions.session_minutes),
         "oturum_guveni": ov.sessions.sufficiency.value,
         "commit_turleri_yuzde": {t.label_tr: _pct(t.share) for t in ct.types if t.count > 0},

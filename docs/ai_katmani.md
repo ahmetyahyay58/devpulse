@@ -84,6 +84,13 @@ değil; `baskin_dil_yuzde` bayt payıdır, commit payı değil) ve öneriyi somu
 ("daha çok dil öğren" gibi genel tavsiye yok). Bu iki kural, ilk denemede görülen bağlam
 hatalarından sonra eklendi (`app/ai/gemini.py`, `SYSTEM`).
 
+**Dil (23 Ara 2026):** Cevaplarda "mesai", "seviyesinde seyrediyor", "güvenin normal seviyede" gibi
+iş yeri ve rapor dili görüldü. İstem artık bunları yasaklar, iyi ve kötü örnek verir (örnek sayılar
+başka, uydurma bir kişinindir; istemde böyle yazar), övgü ve yargı sözcüklerini ("disiplin")
+kullandırmaz ve hafta sonu payını eşit dağılımla (2/7) kıyaslatır. `en_yogun_saat` yalın sayı yerine
+aralık olarak gider ("10:00-10:59 arası"). Bunlar talimattır, garanti değildir; kesin denetim yalnız
+sayılar içindir (bkz. Doğrulama).
+
 ## Sorular
 Serbest metin soru yoktur: kullanıcı yalnızca hazır sorulardan birini seçer (istem enjeksiyonu ve
 kişisel veri riski olmaz). Soru kimlikleri `app/ai/questions.py` içindedir.
@@ -121,5 +128,9 @@ commit mesajları gitmez**; istem projeye "bu proje" der.
 
 ## Doğrulama
 - LLM cevabı 600 karakteri aşarsa ya da boşsa atılır, şablon gösterilir.
+- **Uydurma sayı denetimi** (`app/ai/numbers_check.py`): cevaptaki rakamla yazılmış her sayı giden
+  veride ya da sayının tanımında (gece 00-06, oturum 2 saat, puan 0-100) olmalı; değilse cevap
+  gösterilmez, şablon kullanılır. Mülakat sorularına da uygulanır. Sınırı: yazıyla yazılan sayıyı
+  ("üç") ve doğru sayının yanlış şeye bağlanmasını yakalamaz.
 - Testler gerçek Gemini'ye gitmez (sahte HTTP); onaysız ve anahtarsız durumda dış istek
   atılmadığı test edilir; giden gövdede repo adı ve commit mesajı olmadığı test edilir.

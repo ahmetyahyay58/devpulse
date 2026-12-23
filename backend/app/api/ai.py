@@ -23,6 +23,7 @@ from app.ai import gemini, limits
 from app.ai.facts import Context, build_facts
 from app.ai.interview import (SYSTEM_INTERVIEW, ProjectFacts, evidence, interview_facts, parse_questions,
                               template_questions)
+from app.ai.numbers_check import invented_numbers
 from app.ai.questions import BY_ID, QUESTIONS
 from app.api import metrics
 from app.api.projects import load_projects
@@ -119,6 +120,8 @@ def _llm(user: User, cache_id: str, data: dict, prompt: str, check: Callable[[st
         log.warning("Gemini kullanılamadı, şablon gösteriliyor: %s", exc)
         raise NoAnswer(_failure(exc)) from exc
     problem = check(answer)
+    if problem is None and invented_numbers(answer, data):
+        problem = "Yapay zekâ cevabında verinde olmayan bir sayı vardı; hazır cümle gösteriliyor."
     if problem:
         log.warning("Gemini cevabı reddedildi (%s, %s): %s", used, cache_id, problem)
         raise NoAnswer(problem)
@@ -173,6 +176,12 @@ def prompt_for(question: str, facts: dict) -> str:
     return f"Soru: {question}\nSayılar (JSON): {json.dumps(facts, ensure_ascii=False, sort_keys=True)}"
 
 
+def one_paragraph(text: str) -> str:
+    """Yedek model istense de madde işareti koyabiliyor; cevap tek paragraf olarak gösterilir."""
+    lines = [line.strip().removeprefix("* ").removeprefix("- ").strip() for line in text.splitlines()]
+    return " ".join(line for line in lines if line)
+
+
 @router.post("/ask", response_model=AskOut)
 def ask(body: AskIn, user: User = Depends(current_user)) -> AskOut:
     q = BY_ID.get(body.question)
@@ -184,7 +193,8 @@ def ask(body: AskIn, user: User = Depends(current_user)) -> AskOut:
         data = {k: data[k] for k in q.keys}
 
     try:
-        answer, source, reason = _llm(user, q.id, data, prompt_for(q.text, data), lambda _: None), "llm", None
+        text = _llm(user, q.id, data, prompt_for(q.text, data), lambda _: None)
+        answer, source, reason = one_paragraph(text), "llm", None
     except NoAnswer as exc:
         answer, source, reason = q.template(ctx), "sablon", str(exc)
     return AskOut(question_id=q.id, question=q.text, answer=answer, source=source, reason=reason, facts=data,

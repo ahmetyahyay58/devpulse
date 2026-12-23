@@ -13,7 +13,7 @@ DEMO_MESSAGE = "şehir bazlı sorgu"
 
 
 class FakeGemini:
-    def __init__(self, status=200, text="Düzenli çalışıyorsun; seri 3 gün."):
+    def __init__(self, status=200, text="Düzenli çalışıyorsun."):
         self.status, self.text, self.requests = status, text, []
 
     def handler(self, request: httpx.Request) -> httpx.Response:

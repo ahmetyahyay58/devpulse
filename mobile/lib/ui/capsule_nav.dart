@@ -11,7 +11,7 @@ class CapsuleItem {
 }
 
 /// Yüzen kapsül alt menü (Tema Laboratuvarı G2): ekranın altında, kenarlardan ayrık duran yuvarlak
-/// çubuk. Seçili sekmenin arkasında mor bir zemin kayar; yazı yalnız seçili sekmede görünür, diğerleri
+/// çubuk. Seçili sekmenin arkasında gri bir zemin kayar; yazı yalnız seçili sekmede görünür, diğerleri
 /// ipucu (tooltip) ve ekran okuyucu etiketiyle tanınır.
 class CapsuleNavBar extends StatelessWidget {
   const CapsuleNavBar({super.key, required this.items, required this.selected, required this.onSelect});
@@ -42,9 +42,9 @@ class CapsuleNavBar extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: height),
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: (dark ? const Color(0xFF14172B) : Colors.white).withValues(alpha: 0.94),
+                color: (dark ? const Color(0xFF1D1F23) : Colors.white).withValues(alpha: 0.94),
                 borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: Brand.lavender.withValues(alpha: dark ? 0.22 : 0.35)),
+                border: Border.all(color: Brand.slateLight.withValues(alpha: dark ? 0.22 : 0.35)),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: dark ? 0.35 : 0.10),
@@ -66,7 +66,7 @@ class CapsuleNavBar extends StatelessWidget {
                         heightFactor: 1,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: Brand.violet.withValues(alpha: dark ? 0.34 : 0.16),
+                            color: Brand.slate.withValues(alpha: dark ? 0.34 : 0.16),
                             borderRadius: BorderRadius.circular(20),
                           ),
                         ),

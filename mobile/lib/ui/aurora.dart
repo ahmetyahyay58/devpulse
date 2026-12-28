@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'theme_settings.dart';
 
-/// Ana ekranın arkasındaki hareketsiz mor ışık (Tema Laboratuvarı C2 "cam + arka ışık").
+/// Ana ekranın arkasındaki hareketsiz, kısık gri ışık (Tema Laboratuvarı C2 "cam + arka ışık").
 /// Yarı saydam kartlar bunun üstünde durur. Yalnız ana ekranda kullanılır: açılan sayfaların
 /// zemini düz kalır (geçişte alttaki sayfa görünmesin).
 class AuroraBackground extends StatelessWidget {
@@ -17,12 +17,12 @@ class AuroraBackground extends StatelessWidget {
     final light = DecoratedBox(
       decoration: BoxDecoration(color: base),
       child: DecoratedBox(
-        // Üç yumuşak ışık: sol üstte mor, sağ ortada nane, altta mor. Hiçbiri hareket etmez.
+        // Üç yumuşak ışık: sol üstte gri, sağ ortada turuncu, altta gri. Hiçbiri hareket etmez.
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(-0.75, -0.9),
             radius: 0.9,
-            colors: [glow(Brand.violet, 0.34), Colors.transparent],
+            colors: [glow(Brand.slate, 0.136), Colors.transparent],
           ),
         ),
         child: DecoratedBox(
@@ -30,7 +30,7 @@ class AuroraBackground extends StatelessWidget {
             gradient: RadialGradient(
               center: const Alignment(1.0, 0.0),
               radius: 0.7,
-              colors: [glow(Brand.mintOnDark, 0.10), Colors.transparent],
+              colors: [glow(Brand.orangeOnDark, 0.04), Colors.transparent],
             ),
           ),
           child: DecoratedBox(
@@ -38,7 +38,7 @@ class AuroraBackground extends StatelessWidget {
               gradient: RadialGradient(
                 center: const Alignment(-0.2, 1.1),
                 radius: 0.9,
-                colors: [glow(Brand.violet, 0.24), Colors.transparent],
+                colors: [glow(Brand.slate, 0.096), Colors.transparent],
               ),
             ),
             child: const SizedBox.expand(),

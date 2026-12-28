@@ -69,7 +69,7 @@ class WeekStreakCard extends StatelessWidget {
           const SizedBox(height: 14),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(diff > 0 ? Icons.trending_up : (diff < 0 ? Icons.trending_down : Icons.trending_flat),
-                size: 20, color: mintColor(context)),
+                size: 20, color: changeColor(context)),
             const SizedBox(width: 8),
             Expanded(
               child: Text.rich(TextSpan(children: [

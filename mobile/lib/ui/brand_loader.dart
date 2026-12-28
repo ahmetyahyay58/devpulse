@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'motion.dart';
 import 'theme_settings.dart';
 
-/// Uygulama açılırken (oturum ve sunucu beklenirken) görünen marka ekranı: Android'in açılış
-/// ekranıyla aynı koyu zemin, ortada logo ve "DevPulse", altında nabız bekleme çizgisi.
+/// Uygulama açılırken (oturum ve sunucu beklenirken) görünen marka ekranı: koyu temanın
+/// zemini, ortada logo ve "DevPulse", altında nabız bekleme çizgisi.
 /// Yapay bir bekleme süresi yok: hazır olunca hemen kapanır.
 class BrandLoader extends StatelessWidget {
   const BrandLoader({super.key});
@@ -23,9 +23,9 @@ class BrandLoader extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             // Zemin hep koyu: yazı açık temada da açık renkte.
-            const BrandWordmark(style: TextStyle(fontSize: 26, color: Color(0xFFECEBFF))),
+            const BrandWordmark(style: TextStyle(fontSize: 26, color: Color(0xFFE4E8F0))),
             const SizedBox(height: 20),
-            const PulseLoader(width: 96, height: 22, color: Brand.lavender),
+            const PulseLoader(width: 96, height: 22, color: Brand.slateLight),
           ],
         ),
       ),

@@ -55,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(28),
-                      boxShadow: [BoxShadow(color: Brand.violet.withValues(alpha: 0.35), blurRadius: 32)],
+                      boxShadow: [BoxShadow(color: Brand.slate.withValues(alpha: 0.35), blurRadius: 32)],
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(28),

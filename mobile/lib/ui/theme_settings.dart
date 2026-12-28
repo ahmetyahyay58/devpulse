@@ -30,62 +30,74 @@ class ThemeController extends ChangeNotifier {
   }
 }
 
-/// Logodan ölçülen renkler (assets/icon/app_icon.png): çivit-mor halka, lavanta parıltı,
-/// neredeyse siyah zemin. Temanın geri kalanı bunlardan türer.
+/// Kömür paleti (renk stüdyosundan seçildi: DP-7d8594-f08a4b-101113-f6f6f7-ff8a4c-I40-K1).
+/// Gri-mavi ana renk, nötr kömür zemin; canlı renk yalnız turuncu ikinci renkte ve alevde.
+/// Temanın geri kalanı bunlardan türer. Logo kendi mor renginde kalır.
 class Brand {
-  static const violet = Color(0xFF6C5CE7); // halkanın ve "Pulse" yazısının ana tonu
-  static const lavender = Color(0xFFA99CFF); // koyu zeminde birincil (okunur açık ton)
-  static const ink = Color(0xFF090B14); // logonun zemini
-  static const inkRaised = Color(0xFF121528); // kart: zeminden bir adım açık, mora çalan
-  static const mist = Color(0xFFF6F5FF); // açık temanın zemini: lavantaya çalan beyaz
+  static const slate = Color(0xFF7D8594); // ana renk: ışık, seçili sekme, "Pulse" yazısı
+  static const slateFill = Color(0xFF6F7786); // dolu düğme: ana rengin beyaz yazıyla okunan koyusu (4,5:1)
+  static const slateLight = Color(0xFFB6BBC6); // koyu zeminde birincil (okunur açık ton)
+  static const ink = Color(0xFF101113); // koyu temanın zemini
+  static const inkRaised = Color(0xFF1B1D21); // kart: zeminden bir adım açık
+  static const paper = Color(0xFFF6F6F7); // açık temanın zemini
 
-  /// "Dev" beyazdan "Pulse" morundan geçen logo geçişi (başlıklar, vurgular).
-  static const gradient = LinearGradient(colors: [Color(0xFFB9B3FF), violet]);
-  static const gradientOnLight = LinearGradient(colors: [violet, Color(0xFF4B3CC4)]);
+  /// "DevPulse" yazısındaki "Pulse" geçişi.
+  static const gradient = LinearGradient(colors: [Color(0xFFC9CDD6), slate]);
+  static const gradientOnLight = LinearGradient(colors: [slate, Color(0xFF5E6775)]);
 
-  /// İkinci renk (Tema Laboratuvarı B2, nane): yalnız değişim ve vurgu noktalarında (haftalık fark,
-  /// "N eksik" sayısı). Durum rengi değildir; "tamam/var" için [successColor] kullanılır.
-  static const mintOnDark = Color(0xFF3DD6BB);
-  static const mintOnLight = Color(0xFF0B8573); // beyaz zeminde ~4.6:1
+  /// İkinci renk (turuncu): yalnız değişim ve vurgu noktalarında (haftalık fark, puan artışı).
+  /// Durum rengi değildir; "tamam/var" için [successColor] kullanılır.
+  static const orangeOnDark = Color(0xFFF08A4B);
+  static const orangeOnLight = Color(0xFFBB5A0E); // beyaz zeminde ~4.6:1
 }
 
-/// Temaya göre nane vurgusu (koyu zeminde açık, açık zeminde koyu ton).
-Color mintColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark ? Brand.mintOnDark : Brand.mintOnLight;
+/// Temaya göre değişim vurgusu (koyu zeminde açık, açık zeminde koyu turuncu).
+Color changeColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark ? Brand.orangeOnDark : Brand.orangeOnLight;
 
-/// Uygulamanın iki teması; renkler logonun morundan türer, koyu temanın zemini logonun zemini.
+/// Uygulamanın iki teması; renkler Kömür paletinden ([Brand]) türer.
 ThemeData appTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   var scheme = ColorScheme.fromSeed(
-    seedColor: Brand.violet,
+    seedColor: Brand.slate,
     brightness: brightness,
-    dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
+    dynamicSchemeVariant: DynamicSchemeVariant.neutral,
   );
   scheme = dark
       ? scheme.copyWith(
-          primary: Brand.lavender,
+          primary: Brand.slateLight,
+          onPrimary: Brand.inkRaised,
+          secondaryContainer: const Color(0xFF555559), // AI şeridi, seçili düğme
+          onSecondaryContainer: const Color(0xFFE4E8F0),
+          onSurface: const Color(0xFFE4E8F0),
+          onSurfaceVariant: const Color(0xFFBDC4D2),
           surface: Brand.ink,
-          surfaceContainerLowest: const Color(0xFF06070D),
-          surfaceContainerLow: const Color(0xFF0E1020),
+          surfaceContainerLowest: const Color(0xFF0C0C0E),
+          surfaceContainerLow: const Color(0xFF16171B),
           surfaceContainer: Brand.inkRaised,
-          surfaceContainerHigh: const Color(0xFF191C33),
-          surfaceContainerHighest: const Color(0xFF22253F),
-          outlineVariant: const Color(0xFF2A2D4A),
+          surfaceContainerHigh: const Color(0xFF222429),
+          surfaceContainerHighest: const Color(0xFF2B2E33),
+          outlineVariant: const Color(0xFF34363D),
         )
       : scheme.copyWith(
-          primary: const Color(0xFF5546D6), // beyaz zeminde 4.5:1 üstü
-          surface: Brand.mist,
+          primary: const Color(0xFF666F7D), // açık zeminde 4.5:1 üstü
+          onPrimary: Colors.white,
+          secondaryContainer: const Color(0xFFE4E4E9),
+          onSecondaryContainer: const Color(0xFF181D26),
+          onSurface: const Color(0xFF181D26),
+          onSurfaceVariant: const Color(0xFF475061),
+          surface: Brand.paper,
           surfaceContainerLowest: Colors.white,
           surfaceContainerLow: Colors.white,
-          surfaceContainer: const Color(0xFFEFEDFC),
-          surfaceContainerHigh: const Color(0xFFE8E5FA),
-          surfaceContainerHighest: const Color(0xFFE0DCF7),
-          outlineVariant: const Color(0xFFDCD8F2),
+          surfaceContainer: const Color(0xFFEDEFF3),
+          surfaceContainerHigh: const Color(0xFFE6E8EC),
+          surfaceContainerHighest: const Color(0xFFDEE0E4),
+          outlineVariant: const Color(0xFFDADCE0),
         );
-  // Cam kart (Tema Laboratuvarı C2): yarı saydam zemin + ince mor kenar. Arkasındaki ışık
+  // Cam kart (Tema Laboratuvarı C2): yarı saydam zemin + ince gri kenar. Arkasındaki ışık
   // (AuroraBackground) hafifçe görünür. Bulanıklık filtresi yok: kaydırmada telefonu yorar.
   final cardColor = dark ? Brand.inkRaised.withValues(alpha: 0.62) : Colors.white.withValues(alpha: 0.72);
-  final cardEdge = Brand.lavender.withValues(alpha: dark ? 0.22 : 0.35);
+  final cardEdge = Brand.slateLight.withValues(alpha: dark ? 0.22 : 0.35);
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
@@ -105,13 +117,13 @@ ThemeData appTheme(Brightness brightness) {
       titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: scheme.onSurface),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: dark ? const Color(0xFF0E1020) : Colors.white,
+      backgroundColor: dark ? const Color(0xFF16171B) : Colors.white,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: Brand.violet.withValues(alpha: dark ? 0.35 : 0.16),
+      indicatorColor: Brand.slate.withValues(alpha: dark ? 0.35 : 0.16),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: Brand.violet,
+        backgroundColor: Brand.slateFill,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -135,14 +147,14 @@ ThemeData appTheme(Brightness brightness) {
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: Brand.violet,
+      backgroundColor: Brand.slateFill,
       foregroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
   );
 }
 
-/// Logodaki gibi "DevPulse": "Dev" düz, "Pulse" mor geçişli.
+/// Logodaki gibi "DevPulse": "Dev" düz, "Pulse" gri geçişli.
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.style});
   final TextStyle? style;
@@ -161,7 +173,7 @@ class BrandWordmark extends StatelessWidget {
           children: [
             Text('Dev', style: base),
             ShaderMask(
-              // Açık zeminde lavanta soluk kalır: aynı geçişin koyu hali.
+              // Açık zeminde açık gri soluk kalır: aynı geçişin koyu hali.
               shaderCallback: (Theme.of(context).brightness == Brightness.dark ? Brand.gradient : Brand.gradientOnLight)
                   .createShader,
               blendMode: BlendMode.srcIn,

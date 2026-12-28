@@ -41,17 +41,17 @@ class ShareCardData {
 }
 
 /// Kartın kendisi: sabit boyut (360×450). Resim olarak paylaşıldığı için temaya bağlı değil, kendi
-/// sabit renkleriyle (logonun koyu zemini, mor ve nane ışık) çizilir; açık temada da aynı görünür.
+/// sabit renkleriyle (kömür zemin, gri ve turuncu ışık) çizilir; açık temada da aynı görünür.
 /// Günlük takvim gibi ayrıntı yok: yalnız kullanıcı adı ve yıllık toplu sayılar.
 class ShareCard extends StatelessWidget {
   const ShareCard({super.key, required this.data});
   final ShareCardData data;
 
   static const size = Size(360, 450);
-  static const _ink = Color(0xFF090B14);
-  static const _text = Color(0xFFECEBFF);
-  static const _muted = Color(0xFFA9A6CC);
-  static const _lavender = Color(0xFFA99CFF);
+  static const _ink = Color(0xFF101113);
+  static const _text = Color(0xFFE4E8F0);
+  static const _muted = Color(0xFFBDC4D2);
+  static const _accent = Color(0xFFB6BBC6);
 
   @override
   Widget build(BuildContext context) {
@@ -76,12 +76,12 @@ class ShareCard extends StatelessWidget {
         child: DecoratedBox(
           decoration: const BoxDecoration(color: _ink),
           child: DecoratedBox(
-            // Arka ışık: sol üstte mor, sağda nane (hareketsiz).
+            // Arka ışık: sol üstte gri, sağda turuncu (hareketsiz).
             decoration: const BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment(-0.9, -1),
                 radius: 1.1,
-                colors: [Color(0x8C6C5CE7), Color(0x006C5CE7)],
+                colors: [Color(0x597D8594), Color(0x007D8594)],
               ),
             ),
             child: DecoratedBox(
@@ -89,7 +89,7 @@ class ShareCard extends StatelessWidget {
                 gradient: RadialGradient(
                   center: Alignment(1.1, 0.25),
                   radius: 0.8,
-                  colors: [Color(0x2E3DD6BB), Color(0x003DD6BB)],
+                  colors: [Color(0x24F08A4B), Color(0x00F08A4B)],
                 ),
               ),
               child: Padding(
@@ -108,7 +108,7 @@ class ShareCard extends StatelessWidget {
                           TextSpan(
                             children: [
                               TextSpan(text: 'Dev', style: TextStyle(color: _text)),
-                              TextSpan(text: 'Pulse', style: TextStyle(color: _lavender)),
+                              TextSpan(text: 'Pulse', style: TextStyle(color: _accent)),
                             ],
                           ),
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
@@ -129,7 +129,7 @@ class ShareCard extends StatelessWidget {
                       '${data.commits}',
                       style: const TextStyle(color: _text, fontSize: 52, fontWeight: FontWeight.w800, height: 1),
                     ),
-                    const Text('commit', style: TextStyle(color: _lavender, fontSize: 13, fontWeight: FontWeight.w600)),
+                    const Text('commit', style: TextStyle(color: _accent, fontSize: 13, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 18),
                     Row(
                       children: [

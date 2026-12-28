@@ -64,7 +64,7 @@ class NextStepCard extends StatelessWidget {
                                 Text(
                                   '+${step.gain} puan',
                                   style: theme.textTheme.titleSmall?.copyWith(
-                                    color: mintColor(context),
+                                    color: changeColor(context),
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),

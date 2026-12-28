@@ -4,24 +4,24 @@ import 'package:flutter/material.dart';
 
 import '../ui/motion.dart';
 
-/// Grafik renkleri. Büyüklük tek renk tonuyla (logonun moru) gösterilir; koyu temada
-/// "az" yüzeye yakın koyu mor, "çok" açık lavantadır. Gökkuşağı yok.
+/// Grafik renkleri. Büyüklük tek renk tonuyla (Kömür grisi) gösterilir; koyu temada
+/// "az" yüzeye yakın koyu gri, "çok" açık gridir. Gökkuşağı yok.
 class ChartColors {
-  static const bar = Color(0xFF7C6CF2); // tek seri: kart zeminine karşı koyuda ~5:1, açıkta ~4:1
+  static const bar = Color(0xFF8C93A2); // tek seri: kart zeminine karşı koyuda ~5:1, açıkta ~3:1
   static const heat = [
-    Color(0xFF3A3399), // 1: az
-    Color(0xFF5546CF), // 2
-    Color(0xFF7C6CF2), // 3
-    Color(0xFFB9AFFF), // 4: çok
+    Color(0xFF4A5260), // 1: az
+    Color(0xFF687181), // 2
+    Color(0xFF8C93A2), // 3
+    Color(0xFFC9CDD6), // 4: çok
   ];
 
-  /// Açık tema: aynı mor, açıktan koyuya ("az" açık, "çok" koyu). Tek ton; komşu adımlar
+  /// Açık tema: aynı gri, açıktan koyuya ("az" açık, "çok" koyu). Tek ton; komşu adımlar
   /// arası ≥ 1,7:1, en açık adım beyaz karta karşı ≥ 2:1.
   static const heatLight = [
-    Color(0xFFA79DF7), // 1: az
-    Color(0xFF7363EC), // 2
-    Color(0xFF4B3CC4), // 3
-    Color(0xFF2A1F82), // 4: çok
+    Color(0xFFA6ABB5), // 1: az
+    Color(0xFF757D8C), // 2
+    Color(0xFF515967), // 3
+    Color(0xFF2F363F), // 4: çok
   ];
 
   static List<Color> heatFor(BuildContext context) =>

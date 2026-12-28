@@ -131,7 +131,7 @@ class _KpiGrid extends StatelessWidget {
                           suffix: unit.isEmpty ? '' : ' $unit',
                           suffixStyle: theme.textTheme.bodyMedium,
                         ),
-                        if (delta != 0) DeltaChip(delta: delta, color: mintColor(context)),
+                        if (delta != 0) DeltaChip(delta: delta, color: changeColor(context)),
                       ])
                       : Text.rich(TextSpan(children: [
                         TextSpan(text: '${value ?? '-'}', style: theme.textTheme.headlineSmall),
@@ -156,10 +156,10 @@ class _KpiGrid extends StatelessWidget {
       children: [
         // Telefonda 2x2, geniş ekranda tek sıra.
         ...() {
-          final total = tile('Toplam commit', kpi['total_commits'], Icons.commit, const Color(0xFF7C6CF2), '', 'total_commits', weeklyCommits);
-          final active = tile('Aktif gün', kpi['active_days'], Icons.event_available, const Color(0xFF2F9BD8), '', 'active_days');
-          final streak = tile('En uzun seri', longestStreak, Icons.timeline, const Color(0xFFD9609A), 'gün');
-          final repos = tile('Repo', kpi['repos'], Icons.folder_copy_outlined, const Color(0xFF1FA391), '', 'repos');
+          final total = tile('Toplam commit', kpi['total_commits'], Icons.commit, theme.colorScheme.primary, '', 'total_commits', weeklyCommits);
+          final active = tile('Aktif gün', kpi['active_days'], Icons.event_available, theme.colorScheme.primary, '', 'active_days');
+          final streak = tile('En uzun seri', longestStreak, Icons.timeline, theme.colorScheme.primary, 'gün');
+          final repos = tile('Repo', kpi['repos'], Icons.folder_copy_outlined, theme.colorScheme.primary, '', 'repos');
           const gap = SizedBox(width: 8);
           if (isWide(context)) {
             return [

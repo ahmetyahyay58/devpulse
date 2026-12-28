@@ -180,7 +180,7 @@ class CountUp extends StatelessWidget {
   );
 }
 
-/// Senkron sonrası fark çipi ("+12" / "−3"): nane vurgu, belirir, 4 sn sonra solar.
+/// Senkron sonrası fark çipi ("+12" / "−3"): turuncu vurgu, belirir, 4 sn sonra solar.
 /// Azalmayı da gizlemeden gösterir. Ekran okuyucu "12 arttı" / "3 azaldı" der.
 class DeltaChip extends StatefulWidget {
   const DeltaChip({super.key, required this.delta, required this.color});

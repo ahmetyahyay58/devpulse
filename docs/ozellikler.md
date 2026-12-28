@@ -78,7 +78,7 @@ Veri: **Mevcut** = senkronla zaten çekiliyor · **Yeni veri** = GitHub'dan ek a
 ### Başarımlar
 | Madde | Durum | Veri | Not |
 |---|---|---|---|
-| 29 rozet: kilitliler soluk, ilerleme çubuklu | Var | Mevcut | 9 temel + 20 alışkanlık rozeti (19-20 Kas; ikisi gizli, açılana kadar "???"; dördü bronz/gümüş/altın seviyeli). Kurallar `metrikler.md`'de tanımlanır. 20 Kas: her rozetin kendi SVG görseli (emaye rozet; şekil kategoriyi, metal kenar seviyeyi söyler; `mobile/tool/make_badges.py`, elle çizildi), dokununca ayrıntı sayfası, yeni açılan rozet ya da seviye için tek seferlik kutlama (görülenler yalnız cihazda). |
+| 29 rozet: kilitliler soluk, ilerlemesi kenarında | Var | Mevcut | 9 temel + 20 alışkanlık rozeti (19-20 Kas; ikisi gizli, açılana kadar "???"; dördü bronz/gümüş/altın seviyeli). Kurallar `metrikler.md`'de tanımlanır. 28 Ara: "Kadran" çizimi (kenar ilerleme göstergesi: 7 günlük seride 7 parça; seviyelide metal renk ve yıldız; kodla çizilir, `achievements/badge_art.dart`), "Az kaldı" bölümü, 5 bölümlü sayfa, dokununca ortada açılan kutu (`badge_dialog.dart`), vitrinde en yüksek seviyeli üç rozet önde. Yeni açılan rozet ya da seviye için tek seferlik kutlama (görülenler yalnız cihazda). |
 | Yıl kıyası: iki yıl yan yana, yüzde değişim | Var | Mevcut | Betimleyici dil. |
 | Hedef koçu: 3 soru çipi | Çıkarıldı (17 Kas) | Mevcut | Yapıldı, sonra geliştirici kararıyla şimdilik kaldırıldı (geri alma commit'leri cb668d3, 5e759bf); ileride geri gelebilir. |
 

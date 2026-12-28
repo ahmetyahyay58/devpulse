@@ -6,6 +6,7 @@ import '../ui/motion.dart';
 import 'package:flutter/rendering.dart';
 
 import '../achievements/badge_art.dart';
+import '../ui/theme_settings.dart';
 import '../api/api_client.dart';
 import '../screens/file_saver.dart';
 import '../ui/toast.dart';
@@ -145,14 +146,18 @@ class ShareCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     // Rozet çizimleri (en çok 6); yalnız açılmış olanlar.
-                    Row(
-                      children: [
-                        for (final b in data.badges.take(6))
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: BadgeArt(badge: b, size: 42),
-                          ),
-                      ],
+                    // Kart hep koyu: rozetler de açık temada koyu tema renkleriyle çizilir.
+                    Theme(
+                      data: appTheme(Brightness.dark),
+                      child: Row(
+                        children: [
+                          for (final b in data.badges.take(6))
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: BadgeArt(badge: b, size: 42),
+                            ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
                     const Text(
@@ -213,11 +218,11 @@ class _ShareCardScreenState extends State<ShareCardScreen> {
   Future<void> _share(ShareCardData d) async {
     setState(() => _busy = true);
     try {
-      // Rozet çizimleri ve logo yüklenmeden görüntü alınırsa boş çıkar: önce yüklensin.
-      await Future.wait([
-        for (final b in d.badges.take(6)) loadBadgeSvg(artKeyFor(b)),
-        precacheImage(const AssetImage('assets/brand/logo_mark.png'), context),
-      ]).timeout(const Duration(seconds: 3), onTimeout: () => const []);
+      // Logo yüklenmeden görüntü alınırsa boş çıkar: önce yüklensin.
+      await precacheImage(
+        const AssetImage('assets/brand/logo_mark.png'),
+        context,
+      ).timeout(const Duration(seconds: 3), onTimeout: () {});
       final bytes = await captureBoundary(_key);
       final name = 'devpulse-kart-${d.year}.png';
       await widget.saveFile(Uint8List.fromList(bytes), name);

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:devpulse/achievements/achievements_view.dart';
 import 'package:devpulse/achievements/badge_art.dart';
+import 'package:devpulse/achievements/badge_dialog.dart';
 import 'package:devpulse/api/api_client.dart';
 import 'package:devpulse/api/health_api.dart';
 import 'package:devpulse/auth/session_store.dart';
@@ -35,63 +36,103 @@ Future<void> _open(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('rozetler: açıklar tam, kilitliler soluk ve ilerlemeli', (tester) async {
+  testWidgets('rozetler bölümlere ayrılır; kilitlide ilerleme, seviyelide seviye yazar', (tester) async {
     await _open(tester);
     expect(find.byType(BadgeTile), findsNWidgets(13));
-    expect(find.text('Açılan rozet: 5 / 13'), findsOneWidget);
-    expect(find.text('Açıldı'), findsNWidgets(2));
-    expect(find.text('7 / 30'), findsOneWidget); // bir aylık seri ilerlemesi
-    expect(find.text('180 dk / 240 dk'), findsOneWidget); // maraton: birimli ilerleme
-    expect(find.byIcon(Icons.lock_outline), findsNWidgets(8));
-    // Kilitli rozetin görseli gri tonlu ve soluk.
-    final lockedArt = find.descendant(of: find.widgetWithText(BadgeTile, 'Lisanslı'), matching: find.byType(BadgeArt));
-    expect(find.descendant(of: lockedArt, matching: find.byType(ColorFiltered)), findsOneWidget);
-    final open = find.descendant(of: find.widgetWithText(BadgeTile, 'Bir haftalık seri'), matching: find.byType(BadgeArt));
-    expect(find.descendant(of: open, matching: find.byType(ColorFiltered)), findsNothing);
+    expect(find.text('5 / 13 rozet açık'), findsOneWidget);
+    for (final g in ['Zaman ve seri', 'Kod', 'Projeler', 'Birlikte', 'Gizli']) {
+      expect(find.text(g), findsOneWidget, reason: g);
+    }
+    Finder inTile(String name, String text) =>
+        find.descendant(of: find.widgetWithText(BadgeTile, name), matching: find.text(text));
+    expect(inTile('Bir aylık seri', '7 / 30'), findsOneWidget);
+    expect(inTile('İncelemeci', 'Bronz'), findsOneWidget);
+    expect(inTile('Uzun Soluklu', 'Altın'), findsOneWidget);
     expect(find.textContaining('commit sayısını ödüllendirmez'), findsOneWidget);
   });
 
-  testWidgets('seviyeli rozet: seviye adı yazılı, ilerleme sıradaki seviyeye; en üstte "en üst seviye"', (tester) async {
+  testWidgets('Az kaldı: hedefe en yakın üç rozet, kalanıyla', (tester) async {
     await _open(tester);
-    expect(find.text('Bronz'), findsOneWidget);
-    expect(find.text('Bronz · sıradaki seviye: 18 / 50'), findsOneWidget);
-    expect(find.text('Altın'), findsOneWidget);
-    expect(find.text('Altın · en üst seviye'), findsOneWidget);
+    expect(find.text('Az kaldı'), findsOneWidget);
+    expect(find.text('20 puan kaldı'), findsOneWidget); // Vitrin 80/100
+    expect(find.text('60 dk kaldı'), findsOneWidget); // Maraton 180/240
+    expect(find.text('1 dil kaldı'), findsOneWidget); // Çok dilli 2/3
   });
 
-  testWidgets('rozete dokununca ayrıntı: büyük görsel ve seviye merdiveni', (tester) async {
+  test('Az kaldı: gece ve hafta sonu, gizli, tamamlanan ve hiç başlanmayan rozet girmez', () {
+    Map<String, dynamic> b(String key, int current, int target, {bool hidden = false}) =>
+        {'key': key, 'current': current, 'target': target, 'unlocked': current >= target, 'hidden': hidden};
+    expect(
+      closestBadges([
+        b('weekend', 39, 40), b('night_owl', 29, 30), b('streak7', 7, 7), b('docs', 0, 5),
+        b('gizli-1', 0, 1, hidden: true), b('license', 4, 5),
+      ]).map((x) => x['key']),
+      ['license'],
+    );
+  });
+
+  testWidgets('rozete dokununca ortada kutu açılır: seviye yolu, oklar ve kapatma', (tester) async {
     await _open(tester);
     await tester.tap(find.widgetWithText(BadgeTile, 'İncelemeci'));
     await tester.pumpAndSettle();
-    expect(find.byType(BadgeDetail), findsOneWidget);
-    expect(find.descendant(of: find.byType(BadgeDetail), matching: find.text('Gümüş')), findsOneWidget);
-    expect(find.descendant(of: find.byType(BadgeDetail), matching: find.text('50')), findsOneWidget);
+    Finder inBox(String text) => find.descendant(of: find.byType(BadgeDialog), matching: find.text(text));
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(inBox('Bronz seviye'), findsOneWidget);
+    expect(inBox('50 inceleme'), findsOneWidget);
+    expect(inBox('Gümüş için 32 inceleme'), findsOneWidget);
+    await tester.tap(find.byTooltip('Sonraki rozet')); // sıradaki: Gizli bölümündeki Yılbaşı
+    await tester.pumpAndSettle();
+    expect(inBox('Yılbaşı'), findsOneWidget);
+    await tester.tap(find.byTooltip('Sonraki rozet'));
+    await tester.pumpAndSettle();
+    expect(inBox('Gizli rozet'), findsOneWidget);
+    expect(inBox('Koşulu, açılınca görünür.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Sonraki rozet')); // sondan başa döner
+    await tester.pumpAndSettle();
+    expect(inBox('Bir haftalık seri'), findsOneWidget);
+    await tester.tap(find.byTooltip('Kapat'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BadgeDialog), findsNothing);
   });
 
-  testWidgets("backend'in gönderebileceği her rozet anahtarının görseli var", (tester) async {
-    const keys = [
-      'streak7', 'streak30', 'regular', 'showcase', 'docs', 'license', 'polyglot', 'contributor', 'topics',
-      'hours24', 'night_owl', 'early_bird', 'new_year', 'leet', 'marathon', 'comeback', 'bug_hunter', 'all_types',
-      'less_is_more', 'automation', 'first_merge', 'weekend', 'tester', 'small_steps', 'long_haul', 'fresh_start',
-      'container', 'reviewer', 'twelve_months', 'secret',
-    ];
-    // Dosyalar diskten okunur: rootBundle önceki ekran testlerinin (sahte saat) bitmeyen okumalarını
-    // önbellekte tutabilir. pubspec'te klasörün varlık olarak tanımlı olduğu da denetlenir.
-    expect(File('pubspec.yaml').readAsStringSync(), contains('- assets/badges/'));
-    for (final k in keys) {
-      expect(File('assets/badges/$k.svg').readAsStringSync(), contains('<svg'), reason: k);
-    }
+  testWidgets('kutu dar ekranda ve büyük yazıda taşmaz', (tester) async {
+    tester.view.physicalSize = const Size(320, 560);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.6)),
+        child: child!,
+      ),
+      home: const BadgeDialog(badges: [
+        {'key': 'reviewer', 'name': 'İncelemeci', 'description': 'Başkalarının kodunu incele (10 · 50 · 100 inceleme).',
+          'current': 64, 'target': 100, 'unlocked': true, 'tier': 'gumus', 'tiers': [10, 50, 100]},
+        {'key': 'streak7', 'name': 'Bir haftalık seri', 'description': '.', 'current': 1, 'target': 7, 'unlocked': false},
+      ]),
+    ));
+    expect(tester.takeException(), isNull);
   });
 
-  test('gizli rozet açılmadan gerçek görsel seçilmez; açılınca seçilir', () {
-    expect(artKeyFor({'key': 'gizli-1', 'hidden': true, 'unlocked': false}), 'secret');
-    expect(artKeyFor({'key': 'new_year', 'hidden': true, 'unlocked': true}), 'new_year');
+  test("backend'in gönderebileceği her rozet anahtarının görünümü var", () {
+    final source = File('../backend/app/metrics/achievements.py').readAsStringSync();
+    final keys = RegExp(r'_(?:badge|tiered)\(\s*"([a-z0-9_]+)"').allMatches(source).map((m) => m[1]!).toSet();
+    expect(keys.length, greaterThanOrEqualTo(29));
+    expect(keys.difference(badgeSpecs.keys.toSet()), isEmpty);
   });
 
-  test('kenar seviyeye göre boyanır', () {
-    const svg = '<stop stop-color="#8A93A8"/><stop stop-color="#3A4052"/>';
-    expect(paintRim(svg, 'altin'), contains('#FFE58A'));
-    expect(paintRim(svg, null), svg);
+  test('gizli rozet açılmadan ne olduğu görünmez; açılınca görünür', () {
+    expect(specOf({'key': 'new_year', 'hidden': true, 'unlocked': false}).icon, Icons.question_mark_rounded);
+    expect(specOf({'key': 'new_year', 'hidden': true, 'unlocked': true}).icon, Icons.celebration_rounded);
+  });
+
+  test('kadran: adet sayılanda hedef kadar parça, yüzdede ve seviyelide tek parça', () {
+    Map<String, dynamic> b(String key, int target, {List<int>? tiers}) =>
+        {'key': key, 'current': 3, 'target': target, 'unlocked': false, 'tiers': tiers};
+    expect(badgeSegments(b('streak7', 7)), 7);
+    expect(badgeSegments(b('night_owl', 30)), 1);
+    expect(badgeSegments(b('marathon', 240)), 1);
+    expect(badgeSegments(b('tester', 10, tiers: [3, 5, 10])), 1);
+    expect(badgeProgress(b('streak7', 7)), closeTo(3 / 7, 0.001));
   });
 
   test('kutlama: ilk açılışta taban kaydı, sonra yalnız yeni açılan rozet ve yeni seviye', () async {
@@ -145,20 +186,6 @@ void main() {
     await tester.pump();
     final op = tester.widget<Opacity>(find.ancestor(of: find.text('Maraton'), matching: find.byType(Opacity)).first);
     expect(op.opacity, 1); // yazılar beklemeden tam görünür
-  });
-
-  testWidgets('gizli rozet: kilitliyken ??? ve soru işareti, ilerleme çubuğu yok; açılınca adı görünür', (tester) async {
-    await _open(tester);
-    expect(find.text('Gizli rozet'), findsOneWidget);
-    expect(find.text('???'), findsOneWidget);
-    // Gizli ve kilitli: anahtara bakılmadan hep "?" madalyonu.
-    final art = tester.widget<BadgeArt>(
-        find.descendant(of: find.widgetWithText(BadgeTile, 'Gizli rozet'), matching: find.byType(BadgeArt)));
-    expect(artKeyFor(art.badge), 'secret');
-    expect(find.descendant(of: find.widgetWithText(BadgeTile, 'Gizli rozet'),
-        matching: find.byType(LinearProgressIndicator)), findsNothing);
-    expect(find.text('Yılbaşı'), findsOneWidget);
-    expect(find.text('Gizli rozet açıldı'), findsOneWidget);
   });
 
   testWidgets('yıl kıyası: aynı dönem, yüzde değişim, geçen yıl 0 ise yüzde yok', (tester) async {

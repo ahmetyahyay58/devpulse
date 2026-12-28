@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../ui/responsive.dart';
@@ -15,8 +13,10 @@ import '../overview/overview_models.dart';
 import '../share/share_card.dart';
 import '../year/year_summary_screen.dart';
 import 'badge_art.dart';
+import 'badge_dialog.dart';
 
-/// Başarımlar: 29 rozet (kilitliler soluk, ilerlemeli; gizliler açılana kadar "???"; bazıları seviyeli) ve yıl kıyası.
+/// Başarımlar: hedefine en yakın rozetler, bölümlere ayrılmış 29 rozet (bazıları seviyeli, ikisi
+/// açılana kadar gizli) ve yıl kıyası.
 /// Rozetler alışkanlığı ve proje bakımını tanır; ham commit sayısını ödüllendirmez.
 class AchievementsView extends StatefulWidget {
   const AchievementsView({super.key, required this.controller, this.seenStore});
@@ -75,13 +75,28 @@ class _AchievementsViewState extends State<AchievementsView> {
               : const SkeletonList(); // iskelet: rozet kartlarının taslağı
         } else {
           final badges = (a['badges'] as List).cast<Map<String, dynamic>>();
+          final groups = groupBadges(badges);
+          final all = [for (final g in groups.values) ...g]; // kutudaki oklar ekrandaki sırayı izler
+          final closest = closestBadges(badges);
           body = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Açılan rozet: ${a['unlocked']} / ${badges.length}', style: theme.textTheme.bodyMedium),
+              Text(
+                '${a['unlocked']} / ${badges.length} rozet açık',
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              if (closest.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Rise(
+                  child: _Closest(badges: closest, all: all),
+                ),
+              ],
+              for (final (i, g) in groups.entries.indexed)
+                Rise(
+                  index: (i + 1).clamp(0, 6),
+                  child: _Group(title: g.key.title, badges: g.value, all: all),
+                ),
               const SizedBox(height: 12),
-              _BadgeGrid(badges: badges),
-              const SizedBox(height: 8),
               Text(
                 'Rozetler alışkanlığı ve proje bakımını tanır; commit sayısını ödüllendirmez.',
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -133,189 +148,179 @@ class _AchievementsViewState extends State<AchievementsView> {
   }
 }
 
-/// İlerleme birimi: sayı tek başına anlaşılmayan rozetler için.
-const _units = {'marathon': ' dk', 'night_owl': '%', 'weekend': '%', 'long_haul': ' gün'};
+/// "Az kaldı": hedefine en yakın üç rozet (seviyelide sıradaki seviye). Gece ve hafta sonu
+/// rozetleri girmez: o saatlerde çalışmak hedef gösterilmez, rozet yalnız alışkanlığı betimler.
+List<Map<String, dynamic>> closestBadges(List<Map<String, dynamic>> badges) {
+  final open = [
+    for (final b in badges)
+      if (badgeRemaining(b) != null && specOf(b).unit != '%' && (b['current'] as int) > 0) b,
+  ]..sort((a, b) => badgeProgress(b).compareTo(badgeProgress(a)));
+  return open.take(3).toList();
+}
 
-/// İki sütunlu ızgara (Row + Expanded; GridView içerik yüksekliğine uymadığı için).
-class _BadgeGrid extends StatelessWidget {
-  const _BadgeGrid({required this.badges});
+/// Rozetleri bölümlerine ayırır; bölüm içinde sıra [badgeSpecs] sırasıdır. Boş bölüm gelmez.
+Map<BadgeGroup, List<Map<String, dynamic>>> groupBadges(List<Map<String, dynamic>> badges) {
+  final order = badgeSpecs.keys.toList();
+  int rank(Map<String, dynamic> b) {
+    final i = order.indexOf(b['key'] as String);
+    return i < 0 ? order.length : i; // bilinmeyen anahtar ve kilitli gizli rozet sonda
+  }
+
+  final sorted = [...badges]..sort((a, b) => rank(a).compareTo(rank(b)));
+  return {
+    for (final g in BadgeGroup.values)
+      if (sorted.any((b) => specOf(b).group == g))
+        g: [
+          for (final b in sorted)
+            if (specOf(b).group == g) b,
+        ],
+  };
+}
+
+class _Closest extends StatelessWidget {
+  const _Closest({required this.badges, required this.all});
   final List<Map<String, dynamic>> badges;
+  final List<Map<String, dynamic>> all; // kutuda oklarla gezilecek liste
 
   @override
   Widget build(BuildContext context) {
-    // Telefonda iki, geniş ekranda dört sütun; satırdaki kutular aynı yükseklikte.
-    final cols = isWide(context) ? 4 : 2;
-    return Column(
-      children: [
-        for (var i = 0; i < badges.length; i += cols)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var k = 0; k < cols; k++) ...[
-                    if (k > 0) const SizedBox(width: 8),
-                    Expanded(
-                      child: i + k < badges.length
-                          ? Rise(
-                              index: (i ~/ cols).clamp(0, 6),
-                              child: BadgeTile(badge: badges[i + k]),
-                            )
-                          : const SizedBox(),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Tek rozet: açıksa tam renk ve "Açıldı"; kilitliyse soluk, kilit ikonu ve ilerleme.
-/// Dokununca: açık rozet zıplar ve üstünden ışık geçer, kilitli rozet "hayır" der gibi sallanır;
-/// ardından ayrıntı açılır.
-class BadgeTile extends StatefulWidget {
-  const BadgeTile({super.key, required this.badge});
-  final Map<String, dynamic> badge;
-
-  @override
-  State<BadgeTile> createState() => _BadgeTileState();
-}
-
-class _BadgeTileState extends State<BadgeTile> with SingleTickerProviderStateMixin {
-  late final AnimationController _tap = AnimationController(vsync: this, value: 1);
-
-  @override
-  void dispose() {
-    _tap.dispose();
-    super.dispose();
-  }
-
-  Future<void> _onTap(VoidCallback open) async {
-    if (Motion.off(context)) return open();
-    HapticFeedback.selectionClick();
-    _tap.duration = Motion.of(context, 520);
-    _tap.forward(from: 0);
-    await Future<void>.delayed(Motion.of(context, 300)); // hareket görünsün, sonra ayrıntı
-    if (mounted) open();
-  }
-
-  /// Rozet görselinin dokunma hareketi (t: 0..1).
-  Widget _animatedArt(Widget art, bool unlocked, double t) {
-    if (t >= 1) return art;
-    if (!unlocked) {
-      // Sallanma: sönümlenen sağ-sol (konum).
-      final dx = 5 * math.sin(t * math.pi * 5) * (1 - t);
-      return Transform.translate(offset: Offset(dx, 0), child: art);
-    }
-    // Zıplama: büyür, hafif döner, geri oturur (ölçek/konum yaylanabilir).
-    final up = t < 0.35 ? Motion.out.transform(t / 0.35) : 1 - Motion.spring.transform((t - 0.35) / 0.65);
-    final shine = seg(t, 0.15, 0.85);
-    return Transform.rotate(
-      angle: -0.10 * up,
-      child: Transform.scale(
-        scale: 1 + 0.16 * up,
-        child: ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (r) => LinearGradient(
-            begin: Alignment(-1.6 + 3.2 * shine, -1),
-            end: Alignment(-0.6 + 3.2 * shine, 1),
-            colors: [Colors.transparent, Colors.white.withValues(alpha: 0.55), Colors.transparent],
-          ).createShader(r),
-          child: art,
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final badge = widget.badge;
     final theme = Theme.of(context);
-    final unlocked = badge['unlocked'] as bool;
-    final current = badge['current'] as int;
-    final target = badge['target'] as int;
-    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final secret = badge['hidden'] == true && !unlocked; // gizli: ad ve koşul sunucudan gelmez
-    final unit = _units[badge['key']] ?? '';
-    final progress = unit == '%' ? '%$current / %$target' : '$current$unit / $target$unit';
-    final tier = tierLabels[badge['tier']]; // seviyeli rozette ulaşılan seviye (yoksa null)
-    final tiers = (badge['tiers'] as List?)?.cast<int>();
-    final maxed = tier != null && tiers != null && current >= tiers.last;
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _onTap(() => showBadgeDetail(context, badge, progressText: secret ? null : progress)),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AnimatedBuilder(
-                    animation: _tap,
-                    builder: (context, art) => _animatedArt(art!, unlocked, _tap.value),
-                    child: BadgeArt(badge: badge, size: 64), // kilitliyse görsel kendisi gri ve soluk
-                  ),
-                  const Spacer(),
-                  // Durum ikonla ve yazıyla (renk tek başına anlam taşımaz).
-                  Icon(
-                    unlocked ? Icons.check_circle : Icons.lock_outline,
-                    size: 16,
-                    color: unlocked ? successColor(context) : theme.colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-              if (tier != null) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: tier.$2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: Text('Az kaldı', style: theme.textTheme.titleMedium),
+          ),
+          for (final (i, b) in badges.indexed) ...[
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+            Builder(
+              builder: (context) => InkWell(
+                onTap: () => showBadgeDetail(context, b, badges: all),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 9, 10, 9),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.military_tech, size: 14, color: tier.$2),
-                      const SizedBox(width: 2),
-                      Text(tier.$1, style: theme.textTheme.labelSmall),
+                      BadgeArt(badge: b, size: 52),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(b['name'] as String, style: theme.textTheme.titleSmall),
+                            Text(
+                              badgeRemaining(b)!,
+                              style: theme.textTheme.bodyMedium?.copyWith(color: changeColor(context)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
                     ],
                   ),
                 ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bir bölüm: başlık, açık sayısı ve rozetler (telefonda üç, geniş ekranda altı sütun).
+class _Group extends StatelessWidget {
+  const _Group({required this.title, required this.badges, required this.all});
+  final String title;
+  final List<Map<String, dynamic>> badges, all;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cols = isWide(context) ? 6 : 3;
+    final open = badges.where((b) => b['unlocked'] == true).length;
+    return Padding(
+      padding: const EdgeInsets.only(top: 26),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
+              Text(
+                '$open / ${badges.length}',
+                semanticsLabel: '${badges.length} rozet, $open açık',
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < badges.length; i += cols)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var k = 0; k < cols; k++)
+                  Expanded(
+                    child: i + k < badges.length ? BadgeTile(badge: badges[i + k], all: all) : const SizedBox(),
+                  ),
               ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tek rozet: kadran, ad ve tek kısa satır (kilitlide ilerleme, seviyelide seviye). Ayrıntısı
+/// dokununca açılan kutudadır.
+class BadgeTile extends StatelessWidget {
+  const BadgeTile({super.key, required this.badge, required this.all});
+  final Map<String, dynamic> badge;
+  final List<Map<String, dynamic>> all;
+
+  /// Adın altındaki satır; söyleyecek sayı yoksa null (tam dolu kadran zaten "açık" demektir).
+  static String? subtitle(Map<String, dynamic> badge) {
+    final tier = tierLabels[badge['tier']];
+    if (tier != null) return tier.$1;
+    final unit = specOf(badge).unit;
+    if (badge['unlocked'] == true || unit.isEmpty) return null;
+    return unit == '%' ? '%${badge['current']} / %${badge['target']}' : '${badge['current']} / ${badge['target']}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final unlocked = badge['unlocked'] == true;
+    final sub = subtitle(badge);
+    return Pressable(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          showBadgeDetail(context, badge, badges: all);
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+          child: Column(
+            children: [
+              BadgeArt(badge: badge, size: 84),
               const SizedBox(height: 8),
               Text(
                 badge['name'] as String,
-                style: theme.textTheme.titleSmall?.copyWith(
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  height: 1.2,
                   color: unlocked ? null : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(badge['description'] as String, style: muted),
-              const Spacer(),
-              const SizedBox(height: 8),
-              if (!secret) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(value: target == 0 ? 0 : current / target, minHeight: 4),
-                ),
-                const SizedBox(height: 4),
+              if (sub != null) ...[
+                const SizedBox(height: 2),
+                Text(sub, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
-              Text(
-                tier != null
-                    ? (maxed ? '${tier.$1} · en üst seviye' : '${tier.$1} · sıradaki seviye: $progress')
-                    : unlocked
-                    ? (badge['hidden'] == true ? 'Gizli rozet açıldı' : 'Açıldı')
-                    : (secret ? '???' : progress),
-                style: muted,
-              ),
             ],
           ),
         ),

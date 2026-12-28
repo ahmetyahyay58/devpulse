@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../ui/motion.dart';
 
 import '../achievements/badge_art.dart';
+import '../achievements/badge_dialog.dart';
 import '../ui/theme_settings.dart';
 
 import '../ai/ai_controller.dart';
@@ -391,7 +392,15 @@ class BadgeShowcase extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final badges = (achievements['badges'] as List).cast<Map<String, dynamic>>();
-    final open = badges.where((b) => b['unlocked'] as bool).toList();
+    // Seviyesi yüksek olan önde; eşitlerde sunucunun sırası korunur.
+    int rank(Map<String, dynamic> b) => tierOrder.indexOf(b['tier'] as String? ?? '');
+    final unlocked = badges.where((b) => b['unlocked'] as bool).toList();
+    final open = [
+      for (var t = tierOrder.length - 1; t >= -1; t--) ...unlocked.where((b) => rank(b) == t),
+    ];
+    final podium = [if (open.length > 1) open[1], ...open.take(1), if (open.length > 2) open[2]];
+    final best = open.length > 1 ? 1 : 0;
+    final rest = open.skip(3);
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Card(
       margin: EdgeInsets.zero,
@@ -403,23 +412,56 @@ class BadgeShowcase extends StatelessWidget {
           if (open.isEmpty)
             Text('Henüz açılan rozet yok. Başarımlar sekmesinde ilerlemeni görebilirsin.', style: muted)
           else
-            // Açılan rozetler görselleriyle; dokununca ayrıntı.
-            Wrap(spacing: 8, runSpacing: 10, children: [
-              for (final b in open)
-                InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => showBadgeDetail(context, b),
-                  child: SizedBox(
-                    width: 76,
-                    child: Column(children: [
-                      BadgeArt(badge: b, size: 52),
-                      const SizedBox(height: 4),
-                      Text(b['name'] as String, textAlign: TextAlign.center, maxLines: 2,
-                          overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall),
-                    ]),
-                  ),
-                ),
-            ]),
+            // En yüksek seviyeli üç rozet öne çıkar (en iyisi ortada), kalanlar altta küçük durur.
+            ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final (i, b) in podium.indexed)
+                    Expanded(flex: i == best ? 5 : 4, child: _Featured(badge: b, all: open, size: i == best ? 104 : 80)),
+                ],
+              ),
+              if (rest.isNotEmpty) ...[
+                const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1)),
+                Wrap(spacing: 2, runSpacing: 2, children: [
+                  for (final b in rest)
+                    Builder(
+                      builder: (context) => InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => showBadgeDetail(context, b, badges: open),
+                        child: Padding(padding: const EdgeInsets.all(4), child: BadgeArt(badge: b, size: 44)),
+                      ),
+                    ),
+                ]),
+              ],
+            ],
+        ]),
+      ),
+    );
+  }
+}
+
+class _Featured extends StatelessWidget {
+  const _Featured({required this.badge, required this.all, required this.size});
+  final Map<String, dynamic> badge;
+  final List<Map<String, dynamic>> all;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tier = tierLabels[badge['tier']];
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => showBadgeDetail(context, badge, badges: all),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Column(children: [
+          BadgeArt(badge: badge, size: size),
+          const SizedBox(height: 6),
+          Text(badge['name'] as String, textAlign: TextAlign.center, style: theme.textTheme.labelMedium),
+          if (tier != null)
+            Text(tier.$1, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ]),
       ),
     );

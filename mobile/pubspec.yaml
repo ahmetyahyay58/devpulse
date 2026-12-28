@@ -94,9 +94,7 @@ flutter:
         - asset: assets/fonts/NotoSerif-Italic.ttf
           style: italic
 
-  # Rozet görselleri (tool/make_badges.py üretir).
   assets:
-    - assets/badges/
     - assets/brand/
     # Dil logoları (Simple Icons, CC0; logolar sahiplerinin markasıdır).
     - assets/lang/

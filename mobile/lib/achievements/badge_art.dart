@@ -1,71 +1,113 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-
-import '../ui/motion.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Rozet görselleri (assets/badges/*.svg, tool/make_badges.py üretir).
-///
-/// Emaye rozet tarzı: metal kenar + küçük sahne. Kenar dosyada çelik renkle çizilir; seviyeli
-/// rozette bronz, gümüş ya da altınla değiştirilir. Kilitli rozet gri ve karanlık; gizli ve kilitli
-/// rozet ne olursa olsun aynı "?" madalyonu (gerçek görseli sunucu da göndermez).
+import '../ui/motion.dart';
+import '../ui/theme_settings.dart';
 
-/// SVG'deki çelik kenar renkleri (make_badges.py RIM_LIGHT / RIM_DARK).
-const _rimLight = '#8A93A8';
-const _rimDark = '#3A4052';
+/// Rozet görselleri ("Kadran", 28 Ara): kenar bir ilerleme göstergesidir. Adet sayılan rozette
+/// kenar hedef kadar parçaya bölünür (7 günlük seride 7, 12 ayda 12 parça) ve ilerledikçe dolar;
+/// ortada tek bir simge ya da sayı durur. Hepsi kodla çizilir, görsel dosyası yoktur.
 
-/// Seviye → (açık, koyu) metal tonu. Renk tek başına anlam taşımaz: seviyenin adı da yazılır.
-const tierMetals = {
-  'bronz': ('#E8A672', '#7A4019'),
-  'gumus': ('#F4F6FA', '#848C99'),
-  'altin': ('#FFE58A', '#A8730E'),
-};
+/// Başarımlar sayfasındaki bölümler (sıra ekrandaki sıradır).
+enum BadgeGroup {
+  time('Zaman ve seri'),
+  code('Kod'),
+  projects('Projeler'),
+  together('Birlikte'),
+  secret('Gizli');
 
-/// Seviye adı ve vurgu rengi (etiketlerde).
-const tierLabels = {
-  'bronz': ('Bronz', Color(0xFFCD7F32)),
-  'gumus': ('Gümüş', Color(0xFFB4B8BE)),
-  'altin': ('Altın', Color(0xFFE0B020)),
-};
-
-/// Ayrıntı sayfası ve kutlamadaki güçlü ease-out (cubic-bezier(0.23, 1, 0.32, 1)).
-const easeOutStrong = Cubic(0.23, 1, 0.32, 1);
-
-/// Gri tonlama: kilitli rozetin sahnesi seçilir ama renksizdir.
-const _greyscale = ColorFilter.matrix(<double>[
-  0.2126, 0.7152, 0.0722, 0, 0,
-  0.2126, 0.7152, 0.0722, 0, 0,
-  0.2126, 0.7152, 0.0722, 0, 0,
-  0, 0, 0, 1, 0,
-]);
-
-/// Hangi görsel: gizli ve kilitliyse her zaman "secret" (anahtara bakılmaz).
-String artKeyFor(Map<String, dynamic> badge) {
-  final secret = badge['hidden'] == true && badge['unlocked'] != true;
-  return secret ? 'secret' : badge['key'] as String;
+  const BadgeGroup(this.title);
+  final String title;
 }
 
-final _cache = <String, Future<String?>>{};
+/// Bir rozetin görünümü: bölümü, simgesi, varsa ortadaki sayısı ve ilerlemesinin birimi.
+class BadgeSpec {
+  const BadgeSpec(this.group, this.icon, {this.number, this.unit = ''});
+  final BadgeGroup group;
+  final IconData icon;
+  final String? number; // varsa büyük sayı ortada, simge küçük olarak altında
+  final String unit; // "gün", "repo", "%"; boşsa koşul bir kez yapmakla tamamlanır
+}
 
-/// SVG metnini bir kez okur; dosya yoksa null (yeni bir rozet anahtarı görselsiz gelirse).
-Future<String?> loadBadgeSvg(String artKey, {AssetBundle? bundle}) =>
-    _cache.putIfAbsent(artKey, () async {
-      try {
-        return await (bundle ?? rootBundle).loadString('assets/badges/$artKey.svg');
-      } catch (_) {
-        _cache.remove(artKey);
-        return null;
-      }
-    });
+/// Backend'in gönderdiği anahtar → görünüm. Sıra, bölüm içindeki sıradır.
+const badgeSpecs = <String, BadgeSpec>{
+  'streak7': BadgeSpec(BadgeGroup.time, Icons.local_fire_department_rounded, number: '7', unit: 'gün'),
+  'streak30': BadgeSpec(BadgeGroup.time, Icons.local_fire_department_rounded, number: '30', unit: 'gün'),
+  'regular': BadgeSpec(BadgeGroup.time, Icons.event_available_rounded, unit: 'gün'),
+  'twelve_months': BadgeSpec(BadgeGroup.time, Icons.event_available_rounded, number: '12', unit: 'ay'),
+  'hours24': BadgeSpec(BadgeGroup.time, Icons.timer_rounded, number: '24', unit: 'saat'),
+  'marathon': BadgeSpec(BadgeGroup.time, Icons.timer_rounded, unit: 'dk'),
+  'comeback': BadgeSpec(BadgeGroup.time, Icons.replay_rounded),
+  'night_owl': BadgeSpec(BadgeGroup.time, Icons.nights_stay_rounded, unit: '%'),
+  'early_bird': BadgeSpec(BadgeGroup.time, Icons.wb_twilight_rounded, unit: 'commit'),
+  'weekend': BadgeSpec(BadgeGroup.time, Icons.weekend_rounded, unit: '%'),
+  'polyglot': BadgeSpec(BadgeGroup.code, Icons.translate_rounded, unit: 'dil'),
+  'bug_hunter': BadgeSpec(BadgeGroup.code, Icons.bug_report_rounded, unit: 'commit'),
+  'all_types': BadgeSpec(BadgeGroup.code, Icons.interests_rounded, unit: 'tür'),
+  'tester': BadgeSpec(BadgeGroup.code, Icons.science_rounded, unit: 'repo'),
+  'less_is_more': BadgeSpec(BadgeGroup.code, Icons.content_cut_rounded),
+  'small_steps': BadgeSpec(BadgeGroup.code, Icons.stairs_rounded),
+  'showcase': BadgeSpec(BadgeGroup.projects, Icons.diamond_rounded, unit: 'puan'),
+  'docs': BadgeSpec(BadgeGroup.projects, Icons.menu_book_rounded, unit: 'repo'),
+  'license': BadgeSpec(BadgeGroup.projects, Icons.balance_rounded, unit: 'repo'),
+  'topics': BadgeSpec(BadgeGroup.projects, Icons.sell_rounded, unit: 'repo'),
+  'automation': BadgeSpec(BadgeGroup.projects, Icons.precision_manufacturing_rounded),
+  'container': BadgeSpec(BadgeGroup.projects, Icons.directions_boat_rounded),
+  'long_haul': BadgeSpec(BadgeGroup.projects, Icons.hiking_rounded, unit: 'gün'),
+  'fresh_start': BadgeSpec(BadgeGroup.projects, Icons.rocket_launch_rounded),
+  'contributor': BadgeSpec(BadgeGroup.together, Icons.handshake_rounded),
+  'first_merge': BadgeSpec(BadgeGroup.together, Icons.merge_rounded),
+  'reviewer': BadgeSpec(BadgeGroup.together, Icons.visibility_rounded, unit: 'inceleme'),
+  'new_year': BadgeSpec(BadgeGroup.secret, Icons.celebration_rounded),
+  'leet': BadgeSpec(BadgeGroup.secret, Icons.terminal_rounded, number: '1337'),
+};
 
-/// Kenar rengini seviyeye göre değiştirir.
-String paintRim(String svg, String? tier) {
-  final metal = tierMetals[tier];
-  if (metal == null) return svg;
-  return svg.replaceAll(_rimLight, metal.$1).replaceAll(_rimDark, metal.$2);
+const _secretSpec = BadgeSpec(BadgeGroup.secret, Icons.question_mark_rounded);
+const _unknownSpec = BadgeSpec(BadgeGroup.code, Icons.emoji_events_rounded);
+
+/// Gizli ve kilitli rozet: ne olduğu belli olmasın (sunucu da gerçek anahtarı göndermez).
+bool isSecret(Map<String, dynamic> badge) => badge['hidden'] == true && badge['unlocked'] != true;
+
+/// Rozetin görünümü. Gizli ve kilitliyse anahtara bakılmaz, hep "?"; bilinmeyen anahtar kupa olur.
+BadgeSpec specOf(Map<String, dynamic> badge) =>
+    isSecret(badge) ? _secretSpec : badgeSpecs[badge['key']] ?? _unknownSpec;
+
+/// Seviye adı ve metal rengi. Renk tek başına anlam taşımaz: seviyenin adı da yazılır.
+const tierLabels = {
+  'bronz': ('Bronz', Color(0xFFC98650)),
+  'gumus': ('Gümüş', Color(0xFFC9CED6)),
+  'altin': ('Altın', Color(0xFFE6B93E)),
+};
+const tierOrder = ['bronz', 'gumus', 'altin'];
+
+/// Hedefe oran (0..1). Seviyeli rozette sıradaki seviyeye göredir; en üst seviyede 1.
+double badgeProgress(Map<String, dynamic> badge) {
+  final target = badge['target'] as int? ?? 1, current = badge['current'] as int? ?? 0;
+  if (badge['unlocked'] == true && badge['tiers'] == null) return 1;
+  return target <= 0 ? 0 : (current / target).clamp(0, 1).toDouble();
+}
+
+/// Kenar kaç parça: adet sayılan ve hedefi 2-31 olan rozette hedef kadar, yoksa tek parça.
+int badgeSegments(Map<String, dynamic> badge) {
+  final target = badge['target'] as int? ?? 1;
+  final countable = badge['tiers'] == null && specOf(badge).unit != '%';
+  return countable && target >= 2 && target <= 31 ? target : 1;
+}
+
+/// "21 gün kaldı", "Gümüş için 15 gün"; tamamsa ya da bir kez yapmak yetiyorsa null.
+String? badgeRemaining(Map<String, dynamic> badge) {
+  final unit = specOf(badge).unit;
+  final left = (badge['target'] as int) - (badge['current'] as int);
+  if (isSecret(badge) || unit.isEmpty || left <= 0) return null;
+  if (unit == '%') return '%${badge['current']}, hedef %${badge['target']}';
+  if (badge['tiers'] != null) {
+    final next = tierOrder.indexOf(badge['tier'] as String? ?? '') + 1;
+    return next >= tierOrder.length ? null : '${tierLabels[tierOrder[next]]!.$1} için $left $unit';
+  }
+  return badge['unlocked'] == true ? null : '$left $unit kaldı';
 }
 
 class BadgeArt extends StatelessWidget {
@@ -75,109 +117,144 @@ class BadgeArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final key = artKeyFor(badge);
+    final scheme = Theme.of(context).colorScheme;
+    final spec = specOf(badge);
     final unlocked = badge['unlocked'] == true;
-    final fallback = Icon(key == 'secret' ? Icons.help_outline : Icons.emoji_events_outlined, size: size * 0.6);
-    final art = FutureBuilder<String?>(
-      future: loadBadgeSvg(key),
-      builder: (context, snap) {
-        final svg = snap.data;
-        if (svg == null) return snap.connectionState == ConnectionState.done ? fallback : const SizedBox();
-        return SvgPicture.string(paintRim(svg, badge['tier'] as String?), width: size, height: size);
-      },
-    );
+    final metal = tierLabels[badge['tier']]?.$2;
+    // Orta: açık rozette koyu disk ve beyaz (seviyelide metal renginde) simge; kilitlide soluk.
+    final ink = !unlocked
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.65)
+        : metal == null
+        ? Colors.white
+        : Color.lerp(metal, Colors.white, 0.45)!;
+    final number = spec.number;
     return Semantics(
       image: true,
       label: '${badge['name']} rozeti${unlocked ? '' : ', kilitli'}',
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: unlocked || key == 'secret'
-            ? art
-            : Opacity(opacity: 0.55, child: ColorFiltered(colorFilter: _greyscale, child: art)),
-      ),
-    );
-  }
-}
-
-/// Rozet ayrıntısı: büyük görsel, koşul, ilerleme ve seviye merdiveni. Dokununca açılır.
-Future<void> showBadgeDetail(BuildContext context, Map<String, dynamic> badge, {String? progressText}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    sheetAnimationStyle: Motion.sheet(context),
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (_) => BadgeDetail(badge: badge, progressText: progressText),
-  );
-}
-
-class BadgeDetail extends StatelessWidget {
-  const BadgeDetail({super.key, required this.badge, this.progressText});
-  final Map<String, dynamic> badge;
-  final String? progressText;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final unlocked = badge['unlocked'] == true;
-    final tiers = (badge['tiers'] as List?)?.cast<int>();
-    final current = badge['current'] as int;
-    final still = MediaQuery.disableAnimationsOf(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          // Açılış: %94 ve saydamdan tam boya (250 ms, güçlü ease-out). Animasyon kapalıysa anında.
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: still ? 1 : 0, end: 1),
-            duration: still ? Duration.zero : const Duration(milliseconds: 250),
-            curve: easeOutStrong,
-            builder: (_, t, child) => Opacity(
-              opacity: t,
-              child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
-            ),
-            child: BadgeArt(badge: badge, size: 160),
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: DialPainter(
+            segments: badgeSegments(badge),
+            progress: isSecret(badge) ? 0 : badgeProgress(badge),
+            fill: metal ?? changeColor(context),
+            track: scheme.surfaceContainerHighest,
+            disc: unlocked ? null : scheme.surfaceContainer,
+            tier: tierOrder.indexOf(badge['tier'] as String? ?? '') + 1,
           ),
-          const SizedBox(height: 16),
-          Text(badge['name'] as String, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
-          const SizedBox(height: 6),
-          Text(badge['description'] as String, style: muted, textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          if (tiers != null)
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              for (final (i, name) in ['bronz', 'gumus', 'altin'].indexed) ...[
-                if (i > 0) const SizedBox(width: 12),
-                _TierStep(name: name, threshold: tiers[i], reached: current >= tiers[i]),
-              ],
-            ])
-          else if (progressText != null)
-            Text(unlocked ? 'Açıldı' : progressText!, style: theme.textTheme.titleSmall),
-        ]),
+          child: Center(
+            child: number == null
+                ? Icon(spec.icon, size: size * 0.38, color: ink)
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        number,
+                        // Görselin parçası: yazı boyutu ayarıyla büyüyüp diskten taşmasın.
+                        textScaler: TextScaler.noScaling,
+                        style: TextStyle(
+                          fontSize: size * (number.length > 2 ? 0.23 : 0.36),
+                          height: 1,
+                          letterSpacing: -size * 0.012,
+                          fontWeight: FontWeight.w800,
+                          color: ink,
+                        ),
+                      ),
+                      Icon(spec.icon, size: size * 0.16, color: ink),
+                    ],
+                  ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _TierStep extends StatelessWidget {
-  const _TierStep({required this.name, required this.threshold, required this.reached});
-  final String name;
-  final int threshold;
-  final bool reached;
+/// Kadranın kenarı ve diski. Ölçüler 120 birimlik tuvale göredir, [size]'a orantılanır.
+class DialPainter extends CustomPainter {
+  const DialPainter({
+    required this.segments,
+    required this.progress,
+    required this.fill,
+    required this.track,
+    required this.disc,
+    required this.tier,
+  });
+  final int segments;
+  final double progress; // 0..1
+  final Color fill, track;
+  final Color? disc; // null: açık rozetin koyu diski
+  final int tier; // 0: seviyesiz; 1-3: alttaki yıldız sayısı
 
   @override
-  Widget build(BuildContext context) {
-    final (label, color) = tierLabels[name]!;
-    final theme = Theme.of(context);
-    return Opacity(
-      opacity: reached ? 1 : 0.45,
-      child: Column(children: [
-        Icon(reached ? Icons.military_tech : Icons.lock_outline, color: reached ? color : null),
-        Text(label, style: theme.textTheme.labelMedium),
-        Text('$threshold', style: theme.textTheme.bodySmall),
-      ]),
-    );
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 120);
+    const c = Offset(60, 60);
+    final rim = Rect.fromCircle(center: c, radius: 52);
+    Paint stroke(Color color) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8;
+    if (segments > 1) {
+      final step = 2 * math.pi / segments;
+      final gap = math.min(5 / 52, step * 0.3); // 5 birimlik boşluk; çok parçada daralır
+      final done = (segments * progress).floor(); // tamamlanmayan adım dolu gösterilmez
+      for (var i = 0; i < segments; i++) {
+        canvas.drawArc(rim, -math.pi / 2 + i * step + gap / 2, step - gap, false, stroke(i < done ? fill : track));
+      }
+    } else {
+      canvas.drawCircle(c, 52, stroke(track));
+      if (progress > 0) canvas.drawArc(rim, -math.pi / 2, 2 * math.pi * progress, false, stroke(fill));
+    }
+    final face = Paint();
+    if (disc != null) {
+      face.color = disc!;
+    } else {
+      face.shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF3B3F48), Color(0xFF1F2126)],
+      ).createShader(Rect.fromCircle(center: c, radius: 43));
+    }
+    canvas.drawCircle(c, 43, face);
+    if (tier > 0) _stars(canvas);
   }
+
+  /// Seviye: altta küçük bir plakada 1, 2 ya da 3 yıldız.
+  void _stars(Canvas canvas) {
+    final plate = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: const Offset(60, 109.5), width: 16.0 * tier + 8, height: 17),
+      const Radius.circular(8.5),
+    );
+    canvas.drawRRect(plate, Paint()..color = const Color(0xFF15171B));
+    canvas.drawRRect(
+      plate,
+      Paint()
+        ..color = fill
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+    for (var i = 0; i < tier; i++) {
+      final center = Offset(60 + (i - (tier - 1) / 2) * 15, 109.8);
+      final star = Path();
+      for (var k = 0; k < 10; k++) {
+        final a = -math.pi / 2 + k * math.pi / 5, r = k.isEven ? 5.6 : 2.5;
+        final p = center + Offset(math.cos(a), math.sin(a)) * r;
+        k == 0 ? star.moveTo(p.dx, p.dy) : star.lineTo(p.dx, p.dy);
+      }
+      canvas.drawPath(star..close(), Paint()..color = fill);
+    }
+  }
+
+  @override
+  bool shouldRepaint(DialPainter old) =>
+      old.segments != segments ||
+      old.progress != progress ||
+      old.fill != fill ||
+      old.track != track ||
+      old.disc != disc ||
+      old.tier != tier;
 }
 
 /// Görülen rozetler cihazda tutulur (yalnız anahtarlar; sunucuya gitmez). İlk açılışta mevcut açık
@@ -194,7 +271,10 @@ class BadgeSeenStore {
     String id(Map<String, dynamic> b) => b['tier'] == null ? b['key'] as String : '${b['key']}:${b['tier']}';
     await prefs.setStringList(_key, {...?seen, for (final b in open) id(b)}.toList());
     if (seen == null) return const []; // ilk açılış: taban kaydı, kutlama yok
-    return [for (final b in open) if (!seen.contains(id(b))) b];
+    return [
+      for (final b in open)
+        if (!seen.contains(id(b))) b,
+    ];
   }
 }
 
@@ -219,8 +299,7 @@ class _Celebration extends StatefulWidget {
 }
 
 class _CelebrationState extends State<_Celebration> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
   int _index = 0;
 
   @override
@@ -255,113 +334,143 @@ class _CelebrationState extends State<_Celebration> with SingleTickerProviderSta
     final badge = widget.fresh[_index];
     final last = _index == widget.fresh.length - 1;
     final tier = tierLabels[badge['tier']];
-    final accent = tier?.$2 ?? const Color(0xFFFFD25A);
+    final accent = tier?.$2 ?? changeColor(context);
 
     // Zaman dilimleri (0-1 arası, toplam 1,6 sn).
-    final drop = CurvedAnimation(parent: _c, curve: const Interval(0, 0.45, curve: Curves.easeOutBack));
-    final wobble = CurvedAnimation(parent: _c, curve: const Interval(0.3, 0.75, curve: Curves.easeOut));
-    final shine = CurvedAnimation(parent: _c, curve: const Interval(0.45, 0.8, curve: Curves.easeInOut));
+    final drop = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0, 0.45, curve: Curves.easeOutBack),
+    );
+    final wobble = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0.3, 0.75, curve: Curves.easeOut),
+    );
+    final shine = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0.45, 0.8, curve: Curves.easeInOut),
+    );
     final burst = CurvedAnimation(parent: _c, curve: const Interval(0.3, 1));
-    final glow = CurvedAnimation(parent: _c, curve: const Interval(0.25, 1, curve: easeOutStrong));
-    Animation<double> textIn(double start) =>
-        CurvedAnimation(parent: _c, curve: Interval(start, math.min(start + 0.3, 1), curve: easeOutStrong));
+    final glow = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0.25, 1, curve: Motion.out),
+    );
+    Animation<double> textIn(double start) => CurvedAnimation(
+      parent: _c,
+      curve: Interval(start, math.min(start + 0.3, 1), curve: Motion.out),
+    );
 
     // Yazılar: aşağıdan 10 px yükselerek belirir.
     Widget reveal(Animation<double> a, Widget child) => AnimatedBuilder(
-          animation: a,
-          builder: (_, c) => Opacity(
-            opacity: a.value.clamp(0, 1),
-            child: Transform.translate(offset: Offset(0, 10 * (1 - a.value)), child: c),
-          ),
-          child: child,
-        );
+      animation: a,
+      builder: (_, c) => Opacity(
+        opacity: a.value.clamp(0, 1),
+        child: Transform.translate(offset: Offset(0, 10 * (1 - a.value)), child: c),
+      ),
+      child: child,
+    );
 
     return Dialog(
       backgroundColor: theme.colorScheme.surfaceContainerHigh,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(
-            width: 260,
-            height: 240,
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (_, child) {
-                // Düşüş: 60 px yukarıdan, %80 boydan; sallanma: söndükçe azalan küçük dönüş.
-                final d = drop.value;
-                final angle = math.sin(wobble.value * math.pi * 3) * 0.12 * (1 - wobble.value);
-                return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                  // Arkada yumuşak bir hale (seviyenin ya da altın rengi).
-                  Opacity(
-                    opacity: 0.55 * glow.value,
-                    child: Container(
-                      width: 150 + 40 * glow.value,
-                      height: 150 + 40 * glow.value,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(colors: [accent.withValues(alpha: 0.8), accent.withValues(alpha: 0)]),
-                      ),
-                    ),
-                  ),
-                  CustomPaint(size: const Size(260, 240), painter: _ConfettiPainter(burst.value, seed: _index)),
-                  Opacity(
-                    opacity: (d * 2).clamp(0, 1),
-                    child: Transform.translate(
-                      offset: Offset(0, -60 * (1 - d)),
-                      child: Transform.rotate(
-                        angle: angle,
-                        child: Transform.scale(
-                          scale: 0.8 + 0.2 * d,
-                          child: _Shine(progress: shine.value, child: child!),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 260,
+              height: 240,
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (_, child) {
+                  // Düşüş: 60 px yukarıdan, %80 boydan; sallanma: söndükçe azalan küçük dönüş.
+                  final d = drop.value;
+                  final angle = math.sin(wobble.value * math.pi * 3) * 0.12 * (1 - wobble.value);
+                  return Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Arkada yumuşak bir hale (seviyenin ya da vurgunun rengi).
+                      Opacity(
+                        opacity: 0.55 * glow.value,
+                        child: Container(
+                          width: 150 + 40 * glow.value,
+                          height: 150 + 40 * glow.value,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [accent.withValues(alpha: 0.8), accent.withValues(alpha: 0)],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ]);
-              },
-              child: BadgeArt(key: ValueKey(_index), badge: badge, size: 150),
+                      CustomPaint(
+                        size: const Size(260, 240),
+                        painter: _ConfettiPainter(burst.value, seed: _index),
+                      ),
+                      Opacity(
+                        opacity: (d * 2).clamp(0, 1),
+                        child: Transform.translate(
+                          offset: Offset(0, -60 * (1 - d)),
+                          child: Transform.rotate(
+                            angle: angle,
+                            child: Transform.scale(
+                              scale: 0.8 + 0.2 * d,
+                              child: BadgeShine(progress: shine.value, child: child!),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+                child: BadgeArt(key: ValueKey(_index), badge: badge, size: 150),
+              ),
             ),
-          ),
-          reveal(
-            textIn(0.45),
-            Text(tier == null ? 'Yeni rozet açıldı' : 'Yeni seviye: ${tier.$1}',
-                style: theme.textTheme.labelLarge?.copyWith(color: accent)),
-          ),
-          const SizedBox(height: 4),
-          reveal(
-            textIn(0.52),
-            Text(badge['name'] as String, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
-          ),
-          const SizedBox(height: 6),
-          reveal(
-            textIn(0.6),
-            Text(badge['description'] as String,
+            reveal(
+              textIn(0.45),
+              Text(
+                tier == null ? 'Yeni rozet açıldı' : 'Yeni seviye: ${tier.$1}',
+                style: theme.textTheme.labelLarge?.copyWith(color: accent),
+              ),
+            ),
+            const SizedBox(height: 4),
+            reveal(
+              textIn(0.52),
+              Text(badge['name'] as String, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
+            ),
+            const SizedBox(height: 6),
+            reveal(
+              textIn(0.6),
+              Text(
+                badge['description'] as String,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          ),
-          if (widget.fresh.length > 1) ...[
-            const SizedBox(height: 10),
-            Text('${_index + 1} / ${widget.fresh.length}', style: theme.textTheme.bodySmall),
-          ],
-          const SizedBox(height: 12),
-          reveal(
-            textIn(0.68),
-            FilledButton(
-              onPressed: last ? () => Navigator.of(context).pop() : _next,
-              child: Text(last ? 'Harika' : 'Sıradaki'),
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
             ),
-          ),
-        ]),
+            if (widget.fresh.length > 1) ...[
+              const SizedBox(height: 10),
+              Text('${_index + 1} / ${widget.fresh.length}', style: theme.textTheme.bodySmall),
+            ],
+            const SizedBox(height: 12),
+            reveal(
+              textIn(0.68),
+              FilledButton(
+                onPressed: last ? () => Navigator.of(context).pop() : _next,
+                child: Text(last ? 'Harika' : 'Sıradaki'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 /// Rozetin üstünden çapraz geçen parlama. Yalnız rozetin boyalı yerlerine düşer (srcATop):
-/// madalyon, altıgen, kalkan ve elmasın her birine kendi şeklinde uyar.
-class _Shine extends StatelessWidget {
-  const _Shine({required this.progress, required this.child});
+/// kadranın parçaları arasındaki boşluklara taşmaz.
+class BadgeShine extends StatelessWidget {
+  const BadgeShine({super.key, required this.progress, required this.child});
   final double progress; // 0: başlamadı, 1: geçti
   final Widget child;
 
@@ -394,7 +503,12 @@ class _ConfettiPainter extends CustomPainter {
   final List<_Piece> _pieces;
 
   static const _colors = [
-    Color(0xFFFFD25A), Color(0xFFFF6FA8), Color(0xFF7FD4FF), Color(0xFF7FD49B), Color(0xFFB9A7FF), Color(0xFFFFB347),
+    Color(0xFFFFD25A),
+    Color(0xFFFF6FA8),
+    Color(0xFF7FD4FF),
+    Color(0xFF7FD49B),
+    Color(0xFFB9A7FF),
+    Color(0xFFFFB347),
   ];
 
   static List<_Piece> _make(int seed) {
@@ -429,7 +543,9 @@ class _ConfettiPainter extends CustomPainter {
       } else {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-              Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * 0.5), const Radius.circular(1.5)),
+            Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * 0.5),
+            const Radius.circular(1.5),
+          ),
           paint,
         );
       }
